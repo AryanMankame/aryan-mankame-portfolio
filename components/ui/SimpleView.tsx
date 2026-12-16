@@ -1,0 +1,194 @@
+import { achievements, education, experience, profile, projects, skills } from "@/content/profile";
+import { CtaButtons, Icon } from "./CtaButtons";
+
+const card = "print-plain rounded-2xl border border-white/10 bg-navy-2/70 p-6 sm:p-8";
+
+function SectionTitle({ id, kicker, children }: { id: string; kicker: string; children: React.ReactNode }) {
+  return (
+    <header className="mb-6">
+      <p className="font-mono text-xs uppercase tracking-[0.2em] text-teal">{kicker}</p>
+      <h2 id={id} className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
+        {children}
+      </h2>
+    </header>
+  );
+}
+
+function Highlight({ text, metric }: { text: string; metric?: string }) {
+  return (
+    <li className="flex gap-4">
+      <span aria-hidden className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-teal" />
+      <div>
+        {metric && (
+          <span className="mb-1 inline-block rounded bg-violet/20 px-2 py-0.5 font-mono text-xs text-[#c4b5fd]">
+            {metric}
+          </span>
+        )}
+        <p className="leading-relaxed text-muted">{text}</p>
+      </div>
+    </li>
+  );
+}
+
+export function SimpleView() {
+  // JobHunter + Logistics are full-width features; the rest share a 2-col grid.
+  const ordered = projects;
+
+  return (
+    <div className="relative">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-teal focus:px-3 focus:py-2 focus:text-navy">
+        Skip to content
+      </a>
+
+      {/* soft brand glow */}
+      <div aria-hidden className="no-print pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(60%_60%_at_20%_0%,rgba(20,184,166,0.18),transparent),radial-gradient(50%_50%_at_90%_10%,rgba(124,58,237,0.18),transparent)]" />
+
+      <nav aria-label="Sections" className="no-print sticky top-0 z-40 border-b border-white/5 bg-navy/80 backdrop-blur">
+        <div className="mx-auto flex max-w-5xl items-center">
+        <ul className="flex min-w-0 flex-1 gap-5 overflow-x-auto px-5 py-3 text-sm text-muted">
+          {[["experience", "Experience"], ["projects", "Projects"], ["skills", "Skills"], ["education", "Education"], ["contact", "Contact"]].map(([id, label]) => (
+            <li key={id}>
+              <a className="whitespace-nowrap hover:text-ink" href={`#${id}`}>{label}</a>
+            </li>
+          ))}
+        </ul>
+        <div aria-hidden className="h-11 w-44 shrink-0" />
+        </div>
+      </nav>
+
+      <main id="main" className="relative mx-auto max-w-5xl px-5 pb-24">
+        {/* HERO */}
+        <section aria-labelledby="hero-name" className="pb-16 pt-16 sm:pt-24">
+          <p className="font-mono text-sm text-teal">$ whoami</p>
+          <h1 id="hero-name" className="mt-3 text-4xl font-bold tracking-tight sm:text-6xl">
+            {profile.name}
+          </h1>
+          <p className="mt-3 text-lg text-ink sm:text-xl">
+            {profile.title} · <span className="text-teal">{profile.employer}</span>
+            <span className="text-muted"> · {profile.location}</span>
+          </p>
+          <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted">{profile.oneLiner}</p>
+          <CtaButtons className="mt-8" />
+        </section>
+
+        {/* EXPERIENCE */}
+        <section aria-labelledby="experience" className="scroll-mt-20 py-10">
+          <SectionTitle id="experience" kicker="01 · Experience">Where I work</SectionTitle>
+          <article className={card}>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="text-xl font-semibold">
+                {experience.role} <span className="text-teal">@ {experience.company}</span>
+              </h3>
+              <p className="font-mono text-sm text-muted">
+                {experience.dates} · {experience.location}
+              </p>
+            </div>
+            <ul className="mt-6 space-y-5">
+              {experience.bullets.map((b) => (
+                <Highlight key={b.text} {...b} />
+              ))}
+            </ul>
+          </article>
+        </section>
+
+        {/* PROJECTS */}
+        <section aria-labelledby="projects" className="scroll-mt-20 py-10">
+          <SectionTitle id="projects" kicker="02 · Projects">Things I&apos;ve built</SectionTitle>
+          <div className="grid gap-5 md:grid-cols-2">
+            {ordered.map((p, i) => (
+              <article key={p.id} className={`${card} flex flex-col ${i < 2 ? "md:col-span-2" : ""}`}>
+                <h3 className="text-xl font-semibold">{p.name}</h3>
+                <p className="mt-1 text-sm text-teal">{p.tagline}</p>
+                {p.stats && (
+                  <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3">
+                    {p.stats.map((s) => (
+                      <div key={s.label}>
+                        <dt className="sr-only">{s.label}</dt>
+                        <dd className="font-mono text-lg text-ink">{s.value}</dd>
+                        <dd aria-hidden className="text-xs text-muted">{s.label}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                <ul className="mt-5 space-y-2 text-muted">
+                  {p.description.map((d) => (
+                    <li key={d} className="leading-relaxed">{d}</li>
+                  ))}
+                </ul>
+                <ul aria-label="Tech stack" className="mt-5 flex flex-wrap gap-2">
+                  {p.stack.map((s) => (
+                    <li key={s} className="rounded-md border border-white/10 px-2 py-0.5 font-mono text-xs text-muted">{s}</li>
+                  ))}
+                </ul>
+                {p.links.length > 0 && (
+                  <div className="mt-auto flex flex-wrap gap-4 pt-6">
+                    {p.links.map((l) => (
+                      <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-medium text-teal hover:underline">
+                        {l.label} <Icon name="external" />
+                        <span className="sr-only">({p.name}, opens in new tab)</span>
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* SKILLS */}
+        <section aria-labelledby="skills" className="scroll-mt-20 py-10">
+          <SectionTitle id="skills" kicker="03 · Skills">Toolbox</SectionTitle>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {skills.map((g) => (
+              <div key={g.group} className={card}>
+                <h3 className="font-mono text-xs uppercase tracking-widest text-teal">{g.group}</h3>
+                <ul className="mt-4 flex flex-wrap gap-2">
+                  {g.items.map((s) => (
+                    <li key={s} className="rounded-md bg-white/5 px-2.5 py-1 text-sm">{s}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* EDUCATION */}
+        <section aria-labelledby="education" className="scroll-mt-20 py-10">
+          <SectionTitle id="education" kicker="04 · Education & achievements">Background</SectionTitle>
+          <div className="grid gap-5 md:grid-cols-2">
+            <div className={card}>
+              <h3 className="text-lg font-semibold">{education.degree}</h3>
+              <p className="mt-1 text-muted">{education.school} · <span className="font-mono">{education.dates}</span></p>
+              <p className="mt-4 font-mono text-2xl text-teal">{education.cgpa}</p>
+              <p className="text-xs text-muted">CGPA</p>
+            </div>
+            <ul className={`${card} space-y-4`}>
+              {achievements.map((a) => (
+                <li key={a} className="flex gap-3 text-muted">
+                  <span aria-hidden className="text-violet">▸</span>
+                  {a}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* CONTACT */}
+        <section aria-labelledby="contact" className="scroll-mt-20 py-10">
+          <div className={`${card} bg-gradient-to-br from-teal/10 to-violet/10`}>
+            <SectionTitle id="contact" kicker="05 · Contact">Let&apos;s talk</SectionTitle>
+            <p className="max-w-xl text-muted">
+              Open to backend, full-stack and data-systems roles. The fastest way to reach me is email:{" "}
+              <a className="font-mono text-teal hover:underline" href={profile.links.email}>{profile.links.emailAddress}</a>
+            </p>
+            <CtaButtons className="mt-6" />
+          </div>
+        </section>
+      </main>
+
+      <footer className="border-t border-white/5 py-8 text-center text-xs text-muted">
+        © {new Date().getFullYear()} {profile.name} · {profile.location}
+      </footer>
+    </div>
+  );
+}
