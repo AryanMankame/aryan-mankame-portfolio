@@ -15,7 +15,7 @@ export function SkipToggle({ current, floating = false }: { current: "2d" | "3d"
           localStorage.setItem(MODE_KEY, to2d ? "2d" : "3d");
         } catch {}
       }}
-      className={`no-print shrink-0 whitespace-nowrap rounded-full border border-white/15 bg-navy/80 px-4 py-2 text-xs font-medium text-ink backdrop-blur hover:border-teal/60 ${
+      className={`no-print shrink-0 whitespace-nowrap inline-flex h-9 items-center rounded-full border border-line px-4 text-[13px] text-muted transition-colors hover:border-white/25 hover:text-ink ${
         floating ? "fixed right-4 top-4 z-50" : ""
       }`}
     >

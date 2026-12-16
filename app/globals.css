@@ -2,18 +2,18 @@
 
 @theme inline {
   --color-navy: #0f1729;
-  --color-navy-2: #16203a;
-  --color-navy-3: #1f2b4a;
+  --color-ink: #eef1f6;
+  --color-muted: #8f9bb3;
+  --color-faint: #5d6a85;
+  --color-line: rgba(255, 255, 255, 0.08);
   --color-teal: #14b8a6;
   --color-violet: #7c3aed;
-  --color-ink: #e6ebf5;
-  --color-muted: #a3b0c9;
-  --font-sans: var(--font-inter);
+  --font-sans: var(--font-geist);
   --font-mono: var(--font-jetbrains);
 }
 
 html {
-  background: #0f1729;
+  background: #0b1120;
   color-scheme: dark;
   scroll-behavior: smooth;
 }
@@ -22,68 +22,75 @@ html {
 }
 
 body {
-  background: #0f1729;
-  color: #e6ebf5;
-  font-family: var(--font-inter), system-ui, sans-serif;
+  background: #0b1120;
+  color: #eef1f6;
+  font-family: var(--font-geist), system-ui, sans-serif;
+  font-feature-settings: "ss01", "cv11";
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
+
+::selection { background: rgba(20, 184, 166, 0.35); color: #fff; }
 
 :focus-visible {
   outline: 2px solid #14b8a6;
-  outline-offset: 3px;
-  border-radius: 6px;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.tnum { font-variant-numeric: tabular-nums; }
+
+/* Underline that draws in on hover */
+.u-link { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 0.35s cubic-bezier(0.2, 0.7, 0.1, 1), color 0.2s; }
+.u-link:hover { background-size: 100% 1px; }
+
+/* Project / ledger rows: subtle hover wash */
+.row-hover { transition: background-color 0.3s; }
+.row-hover:hover { background-color: rgba(255, 255, 255, 0.015); }
+
+/* ───────────── Motion (disabled under prefers-reduced-motion) ───────────── */
+@keyframes rise { from { transform: translateY(105%); } to { transform: translateY(0); } }
+@keyframes fade-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes pulse-dot { 0%, 100% { box-shadow: 0 0 0 0 rgba(20,184,166,0.5); } 50% { box-shadow: 0 0 0 6px rgba(20,184,166,0); } }
+
+.line-mask { display: block; overflow: hidden; padding-bottom: 0.1em; margin-bottom: -0.1em; }
+.line-mask > span { display: inline-block; animation: rise 1s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: var(--d, 0ms); }
+.fade-in { animation: fade-up 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: var(--d, 0ms); }
+.caret { display: inline-block; width: 0.5em; height: 1em; margin-left: 3px; vertical-align: -0.12em; background: #14b8a6; animation: blink 1.05s steps(1) infinite; }
+.live-dot { animation: pulse-dot 2.4s ease-in-out infinite; }
+
+html.motion .reveal { opacity: 0; transform: translateY(16px); transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1), transform 0.9s cubic-bezier(0.16, 1, 0.3, 1); transition-delay: var(--d, 0ms); }
+html.motion .reveal.in { opacity: 1; transform: none; }
+
+/* Hairline that draws across when revealed */
+html.motion .rule { transform: scaleX(0); transform-origin: left; transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1); }
+html.motion .in .rule, html.motion .rule.in { transform: scaleX(1); }
+
+/* Cursor spotlight (used once, on the contact block) */
+.spot { position: relative; isolation: isolate; }
+.spot::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(500px circle at var(--mx, 50%) var(--my, 50%), rgba(20,184,166,0.08), transparent 60%);
+  opacity: 0; transition: opacity 0.4s;
+}
+.spot:hover::after { opacity: 1; }
+
+/* Active nav link */
+.nav-link { position: relative; transition: color 0.2s; }
+.nav-link[aria-current="true"] { color: #eef1f6; }
+.nav-link[aria-current="true"]::before { content: ""; position: absolute; left: -10px; top: 50%; width: 4px; height: 4px; margin-top: -2px; border-radius: 9999px; background: #14b8a6; }
+
+@media (prefers-reduced-motion: reduce) {
+  .line-mask > span, .fade-in, .caret, .live-dot { animation: none !important; }
+  html.motion .reveal, html.motion .rule { opacity: 1; transform: none; transition: none; }
 }
 
 @media print {
   html, body { background: #fff !important; color: #000 !important; }
   .no-print { display: none !important; }
-  a { color: #000 !important; text-decoration: underline; }
+  html.motion .reveal, html.motion .rule { opacity: 1 !important; transform: none !important; }
+  .caret, .spot::after { display: none !important; }
+  a { color: #000 !important; }
   section { break-inside: avoid; }
-  html.motion .reveal { opacity: 1 !important; transform: none !important; }
-  .caret, .spot::before, .spot::after { display: none !important; }
-  .print-plain { background: none !important; border-color: #ccc !important; box-shadow: none !important; }
-}
-
-/* ───────────── Motion (all disabled under prefers-reduced-motion) ───────────── */
-@keyframes rise { from { transform: translateY(110%); } to { transform: translateY(0); } }
-@keyframes fade-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-@keyframes blink { 50% { opacity: 0; } }
-
-/* 1 — masked line reveal */
-.line-mask { display: block; overflow: hidden; padding-bottom: 0.08em; margin-bottom: -0.08em; }
-.line-mask > span { display: inline-block; animation: rise 0.8s cubic-bezier(0.2, 0.7, 0.1, 1) both; animation-delay: var(--d, 0ms); }
-.fade-in { animation: fade-up 0.7s ease-out both; animation-delay: var(--d, 0ms); }
-
-/* 2 — terminal caret */
-.caret { display: inline-block; width: 0.55em; height: 1.05em; margin-left: 2px; vertical-align: -0.15em; background: #14b8a6; animation: blink 1.05s steps(1) infinite; }
-
-/* 4 — scroll reveal: only hidden once JS has confirmed it can reveal them */
-html.motion .reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.7s ease-out, transform 0.7s cubic-bezier(0.2, 0.7, 0.1, 1); transition-delay: var(--d, 0ms); }
-html.motion .reveal.in { opacity: 1; transform: none; }
-
-/* 5 — cursor spotlight on cards */
-.spot { position: relative; isolation: isolate; }
-.spot::before {
-  content: ""; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; padding: 1px; pointer-events: none;
-  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(20,184,166,0.75), rgba(124,58,237,0.45) 45%, transparent 70%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
-  opacity: 0; transition: opacity 0.3s;
-}
-.spot::after {
-  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
-  background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 50%), rgba(20,184,166,0.07), transparent 65%);
-  opacity: 0; transition: opacity 0.3s;
-}
-.spot:hover::before, .spot:hover::after { opacity: 1; }
-
-/* 7 — active nav link */
-.nav-link[aria-current="true"] { color: #e6ebf5; }
-.nav-link { position: relative; }
-.nav-link::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 2px; border-radius: 2px; background: #14b8a6; transform: scaleX(0); transition: transform 0.3s; }
-.nav-link[aria-current="true"]::after { transform: scaleX(1); }
-
-@media (prefers-reduced-motion: reduce) {
-  .line-mask > span, .fade-in, .caret { animation: none !important; }
-  html.motion .reveal { opacity: 1; transform: none; transition: none; }
-  .spot::before, .spot::after, .nav-link::after { transition: none; }
 }
