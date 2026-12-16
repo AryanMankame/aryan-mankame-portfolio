@@ -50,6 +50,9 @@ export function Motion() {
     if (reduced) return () => cleanups.forEach((c) => c());
 
     // 4 — scroll reveals (+ 3 — decode when visible)
+    const initiallyVisible = new Set(
+      [...document.querySelectorAll("[data-decode-group]")].filter((el) => el.getBoundingClientRect().top < window.innerHeight),
+    );
     document.documentElement.classList.add("motion");
     const io = new IntersectionObserver(
       (entries) => {
@@ -57,7 +60,8 @@ export function Motion() {
           if (!e.isIntersecting) continue;
           const el = e.target as HTMLElement;
           el.classList.add("in");
-          el.querySelectorAll<HTMLElement>("[data-decode]").forEach((d, i) => setTimeout(() => decode(d), i * 90));
+          // Numbers already on screen at load stay still (scrambling them would delay LCP).
+          if (!initiallyVisible.has(el)) el.querySelectorAll<HTMLElement>("[data-decode]").forEach((d, i) => setTimeout(() => decode(d), i * 90));
           if (el.dataset.decode) decode(el);
           io.unobserve(el);
         }

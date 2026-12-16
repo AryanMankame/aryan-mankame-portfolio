@@ -10,11 +10,16 @@ export const metadata: Metadata = {
   metadataBase: new URL(profile.siteUrl),
   title: `${profile.name} · ${profile.title}`,
   description: profile.oneLiner,
+  alternates: { canonical: "/" },
   openGraph: {
     title: `${profile.name} · ${profile.title}`,
     description: profile.oneLiner,
-    type: "website",
+    type: "profile",
+    url: "/",
+    siteName: profile.name,
   },
+  twitter: { card: "summary_large_image", title: `${profile.name} · ${profile.title}`, description: profile.oneLiner },
+  robots: { index: true, follow: true },
 };
 
 export const viewport: Viewport = { themeColor: "#0f1729" };

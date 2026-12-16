@@ -18,6 +18,9 @@ const eslintConfig = [
       "out/**",
       "build/**",
       "next-env.d.ts",
+      "public/draco/**", // vendored Draco decoder (minified third-party code)
+      "reports/**",
+      ".playwright-mcp/**",
     ],
   },
 ];

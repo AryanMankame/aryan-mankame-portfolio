@@ -4,18 +4,18 @@ import { CityNav } from "@/components/ui/CityNav";
 import { Motion } from "@/components/ui/Motion";
 
 /**
- * Runs before first paint. Sends the visitor to the 2D page when the 3D city
- * would be a bad experience: explicit 2D preference, no WebGL, low device memory,
- * or prefers-reduced-motion (unless they explicitly opted into 3D).
- * `?force3d` bypasses it for testing.
+ * Runs before first paint — cheap checks only (no WebGL context creation here; that costs
+ * hundreds of ms on weak devices and would block the text). Sends the visitor to the 2D page
+ * on: explicit 2D preference, no WebGL support at all, low device memory, or
+ * prefers-reduced-motion (unless they explicitly opted into 3D). SceneGate then verifies a
+ * real WebGL context right after paint. `?force3d` bypasses all of it for testing.
  */
 const GATE = `(function(){try{
 if(location.search.indexOf('force3d')>-1)return;
 var p=localStorage.getItem('pf-view-mode');
 var rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 var mem=navigator.deviceMemory;
-var c=document.createElement('canvas');var gl=c.getContext('webgl2')||c.getContext('webgl');
-if(gl){var x=gl.getExtension('WEBGL_lose_context');x&&x.loseContext();}
+var gl=!!(window.WebGL2RenderingContext||window.WebGLRenderingContext);
 if(p==='2d'||!gl||(mem&&mem<4)||(rm&&p!=='3d'))location.replace('/simple');
 }catch(e){}})();`;
 

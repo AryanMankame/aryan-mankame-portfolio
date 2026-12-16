@@ -190,10 +190,12 @@ export function Chapters() {
             <dt className="text-ink">{education.degree} <span className="text-muted">— {education.school}</span></dt>
             <dd className="tnum text-faint">{education.dates} · CGPA <span className="text-ink">{education.cgpa}</span></dd>
           </div>
-          {achievements.map((a) => (
-            <div key={a} className="border-b border-line py-3 text-muted">{a}</div>
-          ))}
         </dl>
+        <ul aria-label="Achievements" className="text-sm">
+          {achievements.map((a) => (
+            <li key={a} className="border-b border-line py-3 text-muted">{a}</li>
+          ))}
+        </ul>
         <a href={profile.links.email} className="group mt-8 inline-flex items-center gap-2 break-all text-[clamp(1.3rem,3.2vw,2.1rem)] font-semibold tracking-[-0.03em] text-ink">
           <span className="u-link">{profile.links.emailAddress}</span>
           <Arrow className="h-4 w-4 shrink-0 text-teal" />

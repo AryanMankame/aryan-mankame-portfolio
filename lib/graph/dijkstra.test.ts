@@ -137,7 +137,13 @@ describe("road graph generator", () => {
     seen[0] = 1;
     while (q.length) {
       const u = q.pop()!;
-      for (let i = 0; i < g.adj[u].length; i += 2) if (!seen[g.adj[u][i]]) (seen[g.adj[u][i]] = 1), q.push(g.adj[u][i]);
+      for (let i = 0; i < g.adj[u].length; i += 2) {
+        const v = g.adj[u][i];
+        if (!seen[v]) {
+          seen[v] = 1;
+          q.push(v);
+        }
+      }
     }
     expect(seen.every(Boolean)).toBe(true);
   });

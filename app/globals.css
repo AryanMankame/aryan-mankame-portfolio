@@ -4,7 +4,7 @@
   --color-navy: #0f1729;
   --color-ink: #eef1f6;
   --color-muted: #8f9bb3;
-  --color-faint: #5d6a85;
+  --color-faint: #75829e;
   --color-line: rgba(255, 255, 255, 0.08);
   --color-teal: #14b8a6;
   --color-violet: #7c3aed;
@@ -52,13 +52,15 @@ body {
 @keyframes rise { from { transform: translateY(105%); } to { transform: translateY(0); } }
 @keyframes fade-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @keyframes blink { 50% { opacity: 0; } }
-@keyframes pulse-dot { 0%, 100% { box-shadow: 0 0 0 0 rgba(20,184,166,0.5); } 50% { box-shadow: 0 0 0 6px rgba(20,184,166,0); } }
+@keyframes pulse-ring { 0% { transform: scale(1); opacity: 0.55; } 70%, 100% { transform: scale(2.6); opacity: 0; } }
 
 .line-mask { display: block; overflow: hidden; padding-bottom: 0.1em; margin-bottom: -0.1em; }
 .line-mask > span { display: inline-block; animation: rise 1s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: var(--d, 0ms); }
 .fade-in { animation: fade-up 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: var(--d, 0ms); }
 .caret { display: inline-block; width: 0.5em; height: 1em; margin-left: 3px; vertical-align: -0.12em; background: #14b8a6; animation: blink 1.05s steps(1) infinite; }
-.live-dot { animation: pulse-dot 2.4s ease-in-out infinite; }
+/* composited pulse (transform + opacity on a pseudo-element; no box-shadow repaints) */
+.live-dot { position: relative; }
+.live-dot::after { content: ""; position: absolute; inset: 0; border-radius: 9999px; background: #14b8a6; animation: pulse-ring 2.4s ease-out infinite; will-change: transform, opacity; }
 
 html.motion .reveal { opacity: 0; transform: translateY(16px); transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1), transform 0.9s cubic-bezier(0.16, 1, 0.3, 1); transition-delay: var(--d, 0ms); }
 html.motion .reveal.in { opacity: 1; transform: none; }
@@ -82,7 +84,7 @@ html.motion .in .rule, html.motion .rule.in { transform: scaleX(1); }
 .nav-link[aria-current="true"]::before { content: ""; position: absolute; left: -10px; top: 50%; width: 4px; height: 4px; margin-top: -2px; border-radius: 9999px; background: #14b8a6; }
 
 @media (prefers-reduced-motion: reduce) {
-  .line-mask > span, .fade-in, .caret, .live-dot { animation: none !important; }
+  .line-mask > span, .fade-in, .caret, .live-dot::after { animation: none !important; }
   html.motion .reveal, html.motion .rule { opacity: 1; transform: none; transition: none; }
 }
 

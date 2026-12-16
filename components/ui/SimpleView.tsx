@@ -58,7 +58,7 @@ export function SimpleView({ mode }: { mode: "2d" | "3d" }) {
       <div aria-hidden className="no-print pointer-events-none absolute left-1/2 top-[-420px] h-[760px] w-[1200px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(20,184,166,0.10),rgba(124,58,237,0.05)_55%,transparent)]" />
 
       {/* NAV */}
-      <nav aria-label="Primary" className="no-print sticky top-0 z-50 border-b border-transparent bg-[#0b1120]/75 backdrop-blur-xl [@supports(backdrop-filter:blur(0))]:bg-[#0b1120]/60">
+      <nav aria-label="Primary" className="no-print sticky top-0 z-50 border-b border-line bg-[#0b1120]/95">
         <div className={`${shell} flex h-16 items-center justify-between gap-6`}>
           <a href="#main" className="text-[15px] font-semibold tracking-tight text-ink">
             Aryan Mankame

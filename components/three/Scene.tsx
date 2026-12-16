@@ -2,9 +2,7 @@
 
 import { PerformanceMonitor } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Bloom, EffectComposer, ToneMapping } from "@react-three/postprocessing";
-import { ToneMappingMode } from "postprocessing";
-import { Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { env } from "@/lib/three/env";
 import { preloadModels } from "./assets";
 import { CameraRig } from "./CameraRig";
@@ -18,6 +16,8 @@ import { FOG_COLOR, Sky } from "./Sky";
 
 preloadModels();
 
+const Effects = lazy(() => import("./Effects"));
+
 /** Fires once every model behind the Suspense boundary has loaded and mounted. */
 function Ready({ onReady }: { onReady: () => void }) {
   useEffect(() => {
@@ -27,13 +27,19 @@ function Ready({ onReady }: { onReady: () => void }) {
   return null;
 }
 
-/** `?debug` exposes renderer stats on window.__scene (used for the triangle budget check). */
+/** `?debug` exposes per-frame renderer totals (all passes, incl. bloom) on window.__scene. */
 function Stats() {
   const gl = useThree((s) => s.gl);
   const on = typeof window !== "undefined" && window.location.search.includes("debug");
+  useEffect(() => {
+    if (on) gl.info.autoReset = false;
+  }, [gl, on]);
   useFrame(() => {
-    if (on) (window as unknown as { __scene: unknown }).__scene = { ...gl.info.render, calls: gl.info.render.calls, city: cityStats };
-  });
+    if (!on) return;
+    const { calls, triangles, lines } = gl.info.render;
+    (window as unknown as { __scene: unknown }).__scene = { calls, triangles, lines, city: cityStats };
+    gl.info.reset();
+  }, -1);
   return null;
 }
 
@@ -81,10 +87,9 @@ export default function Scene({ reduced, onReady }: { reduced: boolean; onReady:
       <Stats />
 
       {hi && (
-        <EffectComposer multisampling={4}>
-          <Bloom mipmapBlur luminanceThreshold={1.0} luminanceSmoothing={0.2} intensity={0.75} radius={0.72} />
-          <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-        </EffectComposer>
+        <Suspense fallback={null}>
+          <Effects />
+        </Suspense>
       )}
     </Canvas>
   );

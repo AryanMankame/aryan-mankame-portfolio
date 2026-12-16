@@ -19,6 +19,18 @@ class WebGLBoundary extends Component<{ children: ReactNode }, { failed: boolean
   }
 }
 
+function hasWebGL() {
+  if (window.location.search.includes("force3d")) return true;
+  try {
+    const c = document.createElement("canvas");
+    const gl = (c.getContext("webgl2") || c.getContext("webgl")) as WebGLRenderingContext | null;
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    return !!gl;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Loads the 3D scene only AFTER the HTML chapters are painted and the browser is idle,
  * so text is never blocked by WebGL. The canvas is decorative (aria-hidden): every
@@ -34,20 +46,34 @@ export function SceneGate() {
     const stop = startScrollMapper(sections);
     setReduced(matchMedia("(prefers-reduced-motion: reduce)").matches);
 
-    let cancelled = false;
-    const load = () =>
+    // Text first, WebGL second: start loading the 3D on the first sign of a real visitor
+    // (pointer/scroll/touch/key), or once the page has been idle for a few seconds.
+    let cancelled = false, started = false;
+    const EVENTS = ["pointermove", "pointerdown", "wheel", "touchstart", "keydown", "scroll"] as const;
+    const load = () => {
+      if (started || cancelled) return;
+      started = true;
+      EVENTS.forEach((e) => window.removeEventListener(e, load));
+      // The inline gate only feature-detects; verify a real context before downloading the scene.
+      if (!hasWebGL()) {
+        window.location.replace("/simple");
+        return;
+      }
       import("./Scene").then((m) => {
         if (!cancelled) setScene(() => m.default);
       });
-    const idle = window.requestIdleCallback
-      ? window.requestIdleCallback(load, { timeout: 1200 })
-      : window.setTimeout(load, 250);
+    };
+    EVENTS.forEach((e) => window.addEventListener(e, load, { passive: true, once: true }));
+    const timer = window.setTimeout(() => {
+      if (window.requestIdleCallback) window.requestIdleCallback(load, { timeout: 1500 });
+      else load();
+    }, 3500);
 
     return () => {
       cancelled = true;
       stop();
-      if (window.cancelIdleCallback) window.cancelIdleCallback(idle);
-      else window.clearTimeout(idle);
+      window.clearTimeout(timer);
+      EVENTS.forEach((e) => window.removeEventListener(e, load));
     };
   }, []);
 

@@ -1,36 +1,139 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Systems City — Aryan Mankame's portfolio
 
-## Getting Started
+A scroll-driven, low-poly night city where each district is a chapter of my work, built so that a
+recruiter gets everything in 10 seconds and an engineer finds something real to poke at in 60.
 
-First, run the development server:
+- **`/`** — the 3D city (React Three Fiber). All content is real HTML in the panels; the canvas is decorative.
+- **`/simple`** — the 2D page: complete, fast, printable, and the automatic fallback.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev            # http://localhost:3000  (add ?force3d to bypass the 2D fallback checks)
+npm test               # Vitest: Dijkstra + road-graph generator
+npm run build && npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Architecture
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```
+app/
+  page.tsx               / — inline capability gate → HTML chapters + lazily-loaded 3D
+  simple/page.tsx        /simple — the 2D view
+  opengraph-image.tsx    OG card: Blender render + name overlay (static at build)
+  sitemap.ts robots.ts icon.svg
+content/profile.ts       ALL text content, typed. Single source for 2D, 3D panels, OG, metadata
+components/ui/           SimpleView, Chapters (3D panels), CityNav, SkipToggle, Metric,
+                         PlaygroundHud, Motion (progressive-enhancement micro-interactions)
+components/three/        Scene, CameraRig, chapters (camera path), City (instanced kit),
+                         Districts (per-district animation), Logistics (Dijkstra playground),
+                         PacketFlow, Drone, Sky, Effects (bloom, lazy), screens (canvas textures)
+lib/graph/               Graph, binary-heap Dijkstra, seeded road-graph generator + tests
+lib/three/               scroll → camera coordinate mapper, playground store, env flags
+blender/                 lowpoly.py helpers + build_*.py (every asset is code) + render_og.py + city.blend
+public/models/           Draco-compressed GLBs        public/draco/  self-hosted decoder
+scripts/optimize-assets.sh
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Loading strategy (text first, WebGL second)
 
-## Learn More
+1. **Before first paint**, a tiny inline script sends visitors to `/simple` if they saved a 2D
+   preference, have no WebGL support, report < 4 GB device memory, or prefer reduced motion
+   (unless they explicitly chose 3D). It only feature-detects — no context creation on the critical path.
+2. The page is fully server-rendered HTML: name, title, employer, pitch and CTAs paint in < 1 s.
+3. The 3D layer (`components/three/Scene`) downloads on the **first interaction** (pointer, scroll,
+   touch, key) or after **~3.5 s idle**. A real WebGL context is verified first; failure → `/simple`.
+   A React error boundary also falls back to `/simple` if WebGL dies at runtime.
+4. The canvas fades in only after every GLB has loaded (one Suspense boundary).
 
-To learn more about Next.js, take a look at the following resources:
+### Scroll → camera
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+I chose a ~40-line custom mapper over GSAP ScrollTrigger or drei `ScrollControls`. Each chapter is a
+normal `<section data-chapter>`; the mapper measures section centres and produces a continuous
+coordinate `t` (`t = i` when chapter *i* is centred). The camera rig reads `t` every frame (no React
+re-renders) and flies a centripetal Catmull-Rom path through the chapter stops, holding still for 20 %
+either side of each stop. Native scrolling, anchors, keyboard and screen readers all keep working, and
+the page ships no animation library.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Two guarantees are computed, not hand-tuned:
+- **Camera clearance** — filler buildings are rejected if they touch the flight path or any chapter's
+  sightline, so no shot can be blocked whatever the stops are tuned to.
+- **Framing** — `setViewOffset` pushes the subject right of the panel on desktop and above it on
+  portrait screens; on narrow screens the camera also backs away from its target.
 
-## Deploy on Vercel
+### The Dijkstra playground (Logistics District)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+`lib/graph` builds a ~300-node road network (jittered grid → randomised Kruskal spanning tree for
+guaranteed connectivity → extra streets + diagonals; weight = length × traffic factor) and runs a
+binary-heap Dijkstra with early exit. The 3D map animates the frontier **in the exact order nodes were
+settled**, then draws the shortest path and sends vans along it. Clicks/taps snap to the nearest
+intersection (forgiving on touch); the HTML panel shows nodes visited / path cost / ms and offers a
+keyboard-accessible "Random route".
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Tests (16): heap ordering; known graphs; more-hops-but-cheaper; zero weights; source = target;
+unreachable/isolated nodes; invalid input; **cross-check against Floyd–Warshall on 50 random graphs**;
+generator determinism + connectivity; **average and worst-case < 16 ms** on the demo graph.
+
+## Asset pipeline & budgets
+
+Every asset is generated by Python in Blender (Blender MCP) — see `blender/build_*.py`. Flat-shaded
+Principled BSDF materials from one palette; glows are emissive (`KHR_materials_emissive_strength`)
+so the single bloom pass picks them up. Animated parts are separate named nodes with origins at
+their pivots. Roads, the Dijkstra graph, packets and all screens are generated at runtime.
+
+```bash
+# in Blender: exec(open("blender/build_hero.py").read()) … build_districts.py, build_kit.py, then export
+npm run assets:optimize     # Draco via gltf-transform; keeps names, UVs and authored geometry
+```
+
+Draco (not Meshopt) because Meshopt quantisation folds a dequantisation transform into each node,
+which would move the pivots of the animated parts (gauge needle, keys, rotors).
+
+| File | Contents | Triangles | Size | Budget |
+|---|---|---:|---:|---|
+| `hero.glb` | workstation room, desk, monitor (`Screen`), chair, rack, building | 1,526 | 18.7 KB | 8k |
+| `bank.glb` | tower, server hall, `Service_0..4` + `Service_Merged`, `Key_0..2`, `Counter_Screen` | 2,106 | 17.0 KB | 15k |
+| `query.glb` | 3 wells, pipes, `Prism`, `Beams`, `Billboard_Screen`, `Sign_0..2` | 1,112 | 12.7 KB | 6k |
+| `factory.glb` | sawtooth hall, conveyor, scanner arch (`ScanBar`), bins, gauge (`Needle`) | 862 | 15.0 KB | 12k |
+| `mongo.glb` | DB stack, `Bolt`, `Ring` | 832 | 8.2 KB | 3k |
+| `labrow.glb` | EHM-Cervix lab + microscope, FitTrackMe gym + `Scoreboard_Screen` | 656 | 12.5 KB | 8k |
+| `kit.glb` | 6 building variants (+ 2 window sets each), `Van`, `Drone` | 2,488 | 37.8 KB | 16.5k |
+| **Total** | | **9,582** | **122 KB** | ≤ 3 MB, ≤ 800 KB each |
+
+Whole 3D payload (three.js + R3F + scene code + bloom + Draco decoder + models): **≈ 364 KB brotli**.
+Rendered per frame (all passes incl. bloom, measured with `?debug`): **50k–72k triangles,
+87–145 draw calls** (budget 150k). ~250 filler buildings are GPU-instanced from the kit.
+
+Adaptive quality: drei `PerformanceMonitor` raises DPR to 2 on strong GPUs and drops DPR (and the
+lazily-loaded bloom chunk) on weak ones; small screens / < 4 cores start without bloom.
+
+## Results
+
+Lighthouse 12, mobile preset (412 px, simulated slow 4G + 4× CPU), median of 3 runs:
+
+| Page | Performance | Accessibility | Best Practices | SEO | FCP | LCP | TBT | CLS |
+|---|---:|---:|---:|---:|---|---|---|---|
+| `/` | 97 | 100 | 100 | 100 | 0.9 s | 2.6 s | 0–10 ms | 0 |
+| `/simple` | 98 | 100 | 100 | 100 | 0.8 s | 2.4 s | 0 ms | 0 |
+
+Lighthouse doesn't interact, so it measures the text-first page; the 3D layer loads on interaction.
+Measured separately: scene ready ~0.25 s after the first pointer move (local), no long tasks, 60 fps
+while scrolling the whole city in headless Chrome on a software GPU. Please sanity-check fps on your
+own mid-range laptop.
+
+Fallbacks verified with Playwright: reduced motion, no WebGL, 2 GB device memory and a saved 2D
+preference all land on `/simple`; reduced motion + explicit 3D opt-in stays on `/` with animations frozen.
+
+## Privacy & content rules
+
+- No analytics, no cookies, no third-party requests (fonts and Draco decoder are self-hosted).
+- Phone number is never published; email only as a `mailto:` link.
+- Every fact comes from `content/profile.ts`. Canvas-texture screens only render strings from it.
+
+## TODO(aryan)
+
+- [ ] **Resume PDF**: the current PDF contains your phone number. Drop a phone-free version at
+      `public/Aryan_Mankame_Resume.pdf` and set `RESUME_PUBLISHABLE = true` in `content/profile.ts`.
+      (The old PDF is still in this repo's *local* git history — purge it before the first push.)
+- [ ] **Domain**: `profile.siteUrl` is a placeholder (`https://aryanmankame.vercel.app`).
+- [ ] Resume says `github.com/aryan672002` (404); the site uses `github.com/AryanMankame`.
+- [ ] Optional: sound (off by default) was skipped to keep the payload lean.
