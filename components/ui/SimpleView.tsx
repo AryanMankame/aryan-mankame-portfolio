@@ -1,6 +1,7 @@
 import { achievements, education, experience, profile, projects, skills } from "@/content/profile";
 import { CtaButtons, Icon } from "./CtaButtons";
 import { SkipToggle } from "./SkipToggle";
+import { Motion } from "./Motion";
 
 const glance = [
   { value: "30m → <1m", label: "outage recovery @ Deutsche Bank" },
@@ -11,11 +12,11 @@ const glance = [
   { value: "60 → 90%", label: "test coverage raised" },
 ];
 
-const card = "print-plain rounded-2xl border border-white/10 bg-navy-2/70 p-6 sm:p-8";
+const card = "spot print-plain rounded-2xl border border-white/10 bg-navy-2/70 p-6 sm:p-8";
 
 function SectionTitle({ id, kicker, children }: { id: string; kicker: string; children: React.ReactNode }) {
   return (
-    <header className="mb-6">
+    <header className="reveal mb-6">
       <p className="font-mono text-xs uppercase tracking-[0.2em] text-teal">{kicker}</p>
       <h2 id={id} className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
         {children}
@@ -24,9 +25,9 @@ function SectionTitle({ id, kicker, children }: { id: string; kicker: string; ch
   );
 }
 
-function Highlight({ text, metric }: { text: string; metric?: string }) {
+function Highlight({ text, metric, i = 0 }: { text: string; metric?: string; i?: number }) {
   return (
-    <li className="flex gap-4">
+    <li className="reveal flex gap-4" style={{ "--d": `${i * 60}ms` } as React.CSSProperties}>
       <span aria-hidden className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-teal" />
       <div>
         {metric && (
@@ -46,6 +47,7 @@ export function SimpleView({ mode }: { mode: "2d" | "3d" }) {
 
   return (
     <div className="relative">
+      <Motion />
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-teal focus:px-3 focus:py-2 focus:text-navy">
         Skip to content
       </a>
@@ -59,7 +61,7 @@ export function SimpleView({ mode }: { mode: "2d" | "3d" }) {
         <ul className="flex min-w-0 flex-1 gap-5 overflow-x-auto py-1 text-sm text-muted">
           {[["experience", "Experience"], ["projects", "Projects"], ["skills", "Skills"], ["education", "Education"], ["contact", "Contact"]].map(([id, label]) => (
             <li key={id}>
-              <a className="whitespace-nowrap hover:text-ink" href={`#${id}`}>{label}</a>
+              <a className="nav-link whitespace-nowrap hover:text-ink" href={`#${id}`}>{label}</a>
             </li>
           ))}
         </ul>
@@ -71,30 +73,37 @@ export function SimpleView({ mode }: { mode: "2d" | "3d" }) {
         {/* HERO */}
         <section aria-labelledby="hero-name" className="grid items-center gap-12 pb-16 pt-14 sm:pt-20 lg:grid-cols-[1.15fr_1fr] lg:pt-28">
           <div>
-            <p className="font-mono text-sm text-teal">$ whoami</p>
+            <p className="fade-in font-mono text-sm text-teal">
+              $ whoami<span aria-hidden className="caret" />
+            </p>
             <h1 id="hero-name" className="mt-3 text-4xl font-bold tracking-tight sm:text-6xl">
-              {profile.name}
+              <span className="line-mask"><span style={{ "--d": "80ms" } as React.CSSProperties}>{profile.name}</span></span>
             </h1>
-            <p className="mt-3 text-lg text-ink sm:text-xl">
+            <p className="fade-in mt-3 text-lg text-ink sm:text-xl" style={{ "--d": "250ms" } as React.CSSProperties}>
               {profile.title} · <span className="text-teal">{profile.employer}</span>
               <span className="text-muted"> · {profile.location}</span>
             </p>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted">{profile.oneLiner}</p>
-            <CtaButtons className="mt-8" />
+            <p className="fade-in mt-6 max-w-xl text-lg leading-relaxed text-muted" style={{ "--d": "380ms" } as React.CSSProperties}>{profile.oneLiner}</p>
+            <div className="fade-in" style={{ "--d": "500ms" } as React.CSSProperties}>
+              <CtaButtons className="mt-8" />
+            </div>
           </div>
 
           {/* At-a-glance terminal: only facts from content/profile.ts */}
-          <div className="print-plain overflow-hidden rounded-2xl border border-white/10 bg-[#0b1222] shadow-2xl shadow-teal/5">
+          <div data-decode-group className="spot fade-in print-plain rounded-2xl border border-white/10 bg-[#0b1222] shadow-2xl shadow-teal/5" style={{ "--d": "450ms" } as React.CSSProperties}>
             <div aria-hidden className="flex items-center gap-1.5 border-b border-white/5 px-4 py-3">
               <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
               <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
               <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
               <span className="ml-3 font-mono text-xs text-muted">impact.log</span>
             </div>
-            <dl className="grid grid-cols-2 gap-px bg-white/5 font-mono">
+            <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-b-2xl bg-white/5 font-mono">
               {glance.map((g) => (
                 <div key={g.label} className="bg-[#0b1222] p-5">
-                  <dd className="text-xl text-ink sm:text-2xl">{g.value}</dd>
+                  <dd className="text-xl text-ink sm:text-2xl">
+                    <span aria-hidden data-decode={g.value}>{g.value}</span>
+                    <span className="sr-only">{g.value}</span>
+                  </dd>
                   <dt className="mt-1 text-xs leading-snug text-muted">{g.label}</dt>
                 </div>
               ))}
@@ -105,7 +114,7 @@ export function SimpleView({ mode }: { mode: "2d" | "3d" }) {
         {/* EXPERIENCE */}
         <section aria-labelledby="experience" className="scroll-mt-20 py-10">
           <SectionTitle id="experience" kicker="01 · Experience">Where I work</SectionTitle>
-          <article className={card}>
+          <article className={`${card} reveal`}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h3 className="text-xl font-semibold">
                 {experience.role} <span className="text-teal">@ {experience.company}</span>
@@ -115,8 +124,8 @@ export function SimpleView({ mode }: { mode: "2d" | "3d" }) {
               </p>
             </div>
             <ul className="mt-6 space-y-5">
-              {experience.bullets.map((b) => (
-                <Highlight key={b.text} {...b} />
+              {experience.bullets.map((b, i) => (
+                <Highlight key={b.text} {...b} i={i} />
               ))}
             </ul>
           </article>
@@ -127,7 +136,7 @@ export function SimpleView({ mode }: { mode: "2d" | "3d" }) {
           <SectionTitle id="projects" kicker="02 · Projects">Things I&apos;ve built</SectionTitle>
           <div className="grid gap-5 md:grid-cols-2">
             {ordered.map((p, i) => (
-              <article key={p.id} className={`${card} flex flex-col ${i < 2 ? "md:col-span-2" : ""}`}>
+              <article key={p.id} className={`${card} reveal flex flex-col ${i < 2 ? "md:col-span-2" : ""}`} style={{ "--d": `${(i % 2) * 90}ms` } as React.CSSProperties}>
                 <h3 className="text-xl font-semibold">{p.name}</h3>
                 <p className="mt-1 text-sm text-teal">{p.tagline}</p>
                 {p.stats && (
@@ -170,8 +179,8 @@ export function SimpleView({ mode }: { mode: "2d" | "3d" }) {
         <section aria-labelledby="skills" className="scroll-mt-20 py-10">
           <SectionTitle id="skills" kicker="03 · Skills">Toolbox</SectionTitle>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {skills.map((g) => (
-              <div key={g.group} className={card}>
+            {skills.map((g, i) => (
+              <div key={g.group} className={`${card} reveal`} style={{ "--d": `${(i % 3) * 80}ms` } as React.CSSProperties}>
                 <h3 className="font-mono text-xs uppercase tracking-widest text-teal">{g.group}</h3>
                 <ul className="mt-4 flex flex-wrap gap-2">
                   {g.items.map((s) => (
@@ -187,13 +196,13 @@ export function SimpleView({ mode }: { mode: "2d" | "3d" }) {
         <section aria-labelledby="education" className="scroll-mt-20 py-10">
           <SectionTitle id="education" kicker="04 · Education & achievements">Background</SectionTitle>
           <div className="grid gap-5 md:grid-cols-2">
-            <div className={card}>
+            <div className={`${card} reveal`}>
               <h3 className="text-lg font-semibold">{education.degree}</h3>
               <p className="mt-1 text-muted">{education.school} · <span className="font-mono">{education.dates}</span></p>
               <p className="mt-4 font-mono text-2xl text-teal">{education.cgpa}</p>
               <p className="text-xs text-muted">CGPA</p>
             </div>
-            <ul className={`${card} space-y-4`}>
+            <ul className={`${card} reveal space-y-4`} style={{ "--d": "90ms" } as React.CSSProperties}>
               {achievements.map((a) => (
                 <li key={a} className="flex gap-3 text-muted">
                   <span aria-hidden className="text-violet">▸</span>
@@ -206,7 +215,7 @@ export function SimpleView({ mode }: { mode: "2d" | "3d" }) {
 
         {/* CONTACT */}
         <section aria-labelledby="contact" className="scroll-mt-20 py-10">
-          <div className={`${card} bg-gradient-to-br from-teal/10 to-violet/10`}>
+          <div className={`${card} reveal bg-gradient-to-br from-teal/10 to-violet/10`}>
             <SectionTitle id="contact" kicker="05 · Contact">Let&apos;s talk</SectionTitle>
             <p className="max-w-xl text-muted">
               Open to backend, full-stack and data-systems roles. The fastest way to reach me is email:{" "}
