@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { achievements, education, experience, profile, projects, skills } from "@/content/profile";
 import { Arrow, CtaButtons } from "./CtaButtons";
+import { Metric } from "./Metric";
 import { Motion } from "./Motion";
 import { SkipToggle } from "./SkipToggle";
 
@@ -22,30 +23,6 @@ const NAV = [
   ["education", "Background"],
   ["contact", "Contact"],
 ] as const;
-
-/**
- * "30 min → <1 min"  →  caption "was 30 min", big "<1" + small "min".
- * "100k+ records/sec" →  big "100k+" + small "records/sec".
- * Non-numeric metrics ("all services") render as a quiet label.
- */
-function Metric({ value }: { value: string }) {
-  const [a, b] = value.split("→").map((x) => x.trim());
-  const now = b ?? a;
-  const m = now.match(/^([~<>]?[\d.,]+(?:[–-][\d.,]+)?[k%+]*\+?)\s*(.*)$/);
-  return (
-    <div className="tnum">
-      {b && <p className="mb-2 text-[13px] text-faint">was {a}</p>}
-      {m ? (
-        <p className="flex items-baseline gap-2 whitespace-nowrap">
-          <span className="text-[2.1rem] font-semibold leading-none tracking-[-0.04em] text-ink">{m[1]}</span>
-          {m[2] && <span className="text-sm text-muted">{m[2]}</span>}
-        </p>
-      ) : (
-        <p className="text-lg font-medium leading-tight tracking-tight text-ink">{now}</p>
-      )}
-    </div>
-  );
-}
 
 const shell = "mx-auto w-full max-w-[1240px] px-6 md:px-10";
 
