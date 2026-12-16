@@ -4,8 +4,8 @@ import Link from "next/link";
 
 export const MODE_KEY = "pf-view-mode"; // "2d" | "3d"
 
-/** Persistent "Skip 3D → simple view" toggle. Visible from the first frame (server-rendered). */
-export function SkipToggle({ current }: { current: "2d" | "3d" }) {
+/** Persistent "Skip 3D → simple view" toggle. Server-rendered, so visible from the first frame. */
+export function SkipToggle({ current, floating = false }: { current: "2d" | "3d"; floating?: boolean }) {
   const to2d = current === "3d";
   return (
     <Link
@@ -15,7 +15,9 @@ export function SkipToggle({ current }: { current: "2d" | "3d" }) {
           localStorage.setItem(MODE_KEY, to2d ? "2d" : "3d");
         } catch {}
       }}
-      className="no-print fixed right-4 top-1.5 z-50 rounded-full border border-white/15 bg-navy/80 px-4 py-2 text-xs font-medium text-ink backdrop-blur hover:border-teal/60"
+      className={`no-print shrink-0 whitespace-nowrap rounded-full border border-white/15 bg-navy/80 px-4 py-2 text-xs font-medium text-ink backdrop-blur hover:border-teal/60 ${
+        floating ? "fixed right-4 top-4 z-50" : ""
+      }`}
     >
       {to2d ? "Skip 3D → simple view" : "View 3D city →"}
     </Link>

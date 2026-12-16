@@ -1,5 +1,15 @@
 import { achievements, education, experience, profile, projects, skills } from "@/content/profile";
 import { CtaButtons, Icon } from "./CtaButtons";
+import { SkipToggle } from "./SkipToggle";
+
+const glance = [
+  { value: "30m → <1m", label: "outage recovery @ Deutsche Bank" },
+  { value: "100k+/s", label: "records served via DQL" },
+  { value: "26s → <3s", label: "JobHunter API latency" },
+  { value: "10k / 30k", label: "locations / roads simulated" },
+  { value: "200+", label: "weekly npm downloads (Mongo-Bolt)" },
+  { value: "60 → 90%", label: "test coverage raised" },
+];
 
 const card = "print-plain rounded-2xl border border-white/10 bg-navy-2/70 p-6 sm:p-8";
 
@@ -30,7 +40,7 @@ function Highlight({ text, metric }: { text: string; metric?: string }) {
   );
 }
 
-export function SimpleView() {
+export function SimpleView({ mode }: { mode: "2d" | "3d" }) {
   // JobHunter + Logistics are full-width features; the rest share a 2-col grid.
   const ordered = projects;
 
@@ -44,31 +54,52 @@ export function SimpleView() {
       <div aria-hidden className="no-print pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(60%_60%_at_20%_0%,rgba(20,184,166,0.18),transparent),radial-gradient(50%_50%_at_90%_10%,rgba(124,58,237,0.18),transparent)]" />
 
       <nav aria-label="Sections" className="no-print sticky top-0 z-40 border-b border-white/5 bg-navy/80 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center">
-        <ul className="flex min-w-0 flex-1 gap-5 overflow-x-auto px-5 py-3 text-sm text-muted">
+        <div className="mx-auto flex max-w-6xl items-center gap-3 px-5 py-2">
+        <span aria-hidden className="mr-3 hidden font-mono text-sm font-semibold text-ink md:inline">AM<span className="text-teal">_</span></span>
+        <ul className="flex min-w-0 flex-1 gap-5 overflow-x-auto py-1 text-sm text-muted">
           {[["experience", "Experience"], ["projects", "Projects"], ["skills", "Skills"], ["education", "Education"], ["contact", "Contact"]].map(([id, label]) => (
             <li key={id}>
               <a className="whitespace-nowrap hover:text-ink" href={`#${id}`}>{label}</a>
             </li>
           ))}
         </ul>
-        <div aria-hidden className="h-11 w-44 shrink-0" />
+        <SkipToggle current={mode} />
         </div>
       </nav>
 
-      <main id="main" className="relative mx-auto max-w-5xl px-5 pb-24">
+      <main id="main" className="relative mx-auto max-w-6xl px-5 pb-24">
         {/* HERO */}
-        <section aria-labelledby="hero-name" className="pb-16 pt-16 sm:pt-24">
-          <p className="font-mono text-sm text-teal">$ whoami</p>
-          <h1 id="hero-name" className="mt-3 text-4xl font-bold tracking-tight sm:text-6xl">
-            {profile.name}
-          </h1>
-          <p className="mt-3 text-lg text-ink sm:text-xl">
-            {profile.title} · <span className="text-teal">{profile.employer}</span>
-            <span className="text-muted"> · {profile.location}</span>
-          </p>
-          <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted">{profile.oneLiner}</p>
-          <CtaButtons className="mt-8" />
+        <section aria-labelledby="hero-name" className="grid items-center gap-12 pb-16 pt-14 sm:pt-20 lg:grid-cols-[1.15fr_1fr] lg:pt-28">
+          <div>
+            <p className="font-mono text-sm text-teal">$ whoami</p>
+            <h1 id="hero-name" className="mt-3 text-4xl font-bold tracking-tight sm:text-6xl">
+              {profile.name}
+            </h1>
+            <p className="mt-3 text-lg text-ink sm:text-xl">
+              {profile.title} · <span className="text-teal">{profile.employer}</span>
+              <span className="text-muted"> · {profile.location}</span>
+            </p>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted">{profile.oneLiner}</p>
+            <CtaButtons className="mt-8" />
+          </div>
+
+          {/* At-a-glance terminal: only facts from content/profile.ts */}
+          <div className="print-plain overflow-hidden rounded-2xl border border-white/10 bg-[#0b1222] shadow-2xl shadow-teal/5">
+            <div aria-hidden className="flex items-center gap-1.5 border-b border-white/5 px-4 py-3">
+              <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
+              <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
+              <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
+              <span className="ml-3 font-mono text-xs text-muted">impact.log</span>
+            </div>
+            <dl className="grid grid-cols-2 gap-px bg-white/5 font-mono">
+              {glance.map((g) => (
+                <div key={g.label} className="bg-[#0b1222] p-5">
+                  <dd className="text-xl text-ink sm:text-2xl">{g.value}</dd>
+                  <dt className="mt-1 text-xs leading-snug text-muted">{g.label}</dt>
+                </div>
+              ))}
+            </dl>
+          </div>
         </section>
 
         {/* EXPERIENCE */}
