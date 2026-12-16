@@ -1,6 +1,7 @@
 import { SceneGate } from "@/components/three/SceneGate";
 import { Chapters } from "@/components/ui/Chapters";
 import { CityNav } from "@/components/ui/CityNav";
+import { Motion } from "@/components/ui/Motion";
 
 /**
  * Runs before first paint. Sends the visitor to the 2D page when the 3D city
@@ -25,9 +26,10 @@ export default function Home() {
       <a href="#hero" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded focus:bg-ink focus:px-3 focus:py-2 focus:text-[#0b1120]">
         Skip to content
       </a>
+      <Motion />
       <SceneGate />
       <CityNav />
-      <main id="main" className="relative z-10">
+      <main id="main" className="pointer-events-none relative z-10">
         <Chapters />
       </main>
     </>

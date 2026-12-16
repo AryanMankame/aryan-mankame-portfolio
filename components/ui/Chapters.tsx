@@ -3,6 +3,7 @@ import { achievements, education, experience, profile, projects, skills, type Pr
 import { CHAPTERS } from "@/components/three/chapters";
 import { Arrow, CtaButtons } from "./CtaButtons";
 import { Metric } from "./Metric";
+import { PlaygroundHud } from "./PlaygroundHud";
 
 const shell = "mx-auto w-full max-w-[1240px] px-5 md:px-10";
 const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
@@ -25,7 +26,7 @@ function Chapter({
       className={`relative flex ${tall ? "min-h-[170vh]" : "min-h-[130vh]"} items-end pb-[10vh] pt-[58vh] md:items-center md:py-[22vh]`}
     >
       <div className={shell}>
-        <div className={`${wide ? "max-w-[680px]" : "max-w-[500px]"} rounded-[22px] border border-line bg-[#0b1120]/90 p-6 shadow-[0_40px_100px_-30px_rgba(0,0,0,0.7)] md:p-9`}>
+        <div data-decode-group className={`pointer-events-auto ${wide ? "max-w-[680px]" : "max-w-[500px]"} rounded-[22px] border border-line bg-[#0b1120]/90 p-6 shadow-[0_40px_100px_-30px_rgba(0,0,0,0.7)] md:p-9`}>
           <p className="font-mono text-xs text-faint">
             ({pad2(n)}) <span className="uppercase tracking-[0.16em]">{kicker}</span>
           </p>
@@ -90,7 +91,7 @@ export function Chapters() {
         <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 hidden w-[62%] bg-gradient-to-r from-[#0b1120]/95 via-[#0b1120]/70 to-transparent md:block" />
         <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[72%] bg-gradient-to-t from-[#0b1120] via-[#0b1120]/85 to-transparent md:hidden" />
         <div className={`${shell} relative`}>
-          <div className="max-w-[640px]">
+          <div className="pointer-events-auto max-w-[640px]">
             <p className="fade-in flex items-start gap-3 text-sm text-muted">
               <span aria-hidden className="live-dot mt-[7px] h-2 w-2 shrink-0 rounded-full bg-teal" />
               <span>
@@ -152,15 +153,7 @@ export function Chapters() {
       {/* 04 — LOGISTICS (interactive in Phase 5) */}
       <Chapter n={4} kicker="Project · interactive" title={byId("logistics").name} tall>
         <ProjectBody p={byId("logistics")} />
-        {/* TODO(phase-5): live Dijkstra playground HUD wired to lib/graph */}
-        <div className="mt-6 rounded-xl border border-dashed border-line p-4">
-          <p className="text-sm text-muted">Pick two intersections on the map to run a real Dijkstra in your browser.</p>
-          <dl className="tnum mt-3 grid grid-cols-3 gap-2 font-mono text-xs text-faint">
-            <div><dt>nodes visited</dt><dd className="text-ink">—</dd></div>
-            <div><dt>path cost</dt><dd className="text-ink">—</dd></div>
-            <div><dt>time</dt><dd className="text-ink">— ms</dd></div>
-          </dl>
-        </div>
+        <PlaygroundHud />
       </Chapter>
 
       {/* 05 — MONGO-BOLT */}
@@ -169,8 +162,8 @@ export function Chapters() {
       </Chapter>
 
       {/* 06 — LAB ROW */}
-      <Chapter n={6} kicker="Projects" title="Lab Row" wide>
-        <div className="mt-6 grid gap-8 sm:grid-cols-2 sm:gap-6">
+      <Chapter n={6} kicker="Projects" title="Lab Row">
+        <div className="mt-6 grid gap-8">
           {lab.map((p) => (
             <article key={p.id} className="border-t border-line pt-5">
               <h3 className="text-xl font-semibold tracking-tight text-ink">{p.name}</h3>
@@ -208,7 +201,7 @@ export function Chapters() {
         <CtaButtons className="mt-6" />
       </Chapter>
 
-      <footer className={`${shell} relative flex flex-wrap justify-between gap-4 pb-10 pt-4 font-mono text-xs text-faint`}>
+      <footer className={`${shell} pointer-events-auto relative flex flex-wrap justify-between gap-4 pb-10 pt-4 font-mono text-xs text-faint`}>
         <span>© {new Date().getFullYear()} {profile.name}</span>
         <span>{profile.location}</span>
       </footer>

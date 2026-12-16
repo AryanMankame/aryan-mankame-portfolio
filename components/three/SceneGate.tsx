@@ -53,9 +53,10 @@ export function SceneGate() {
 
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 z-0">
+      {/* Canvas is decorative for assistive tech; the playground has keyboard controls in its HTML panel. */}
       {/* Static dusk backdrop: what you see before (or instead of) WebGL */}
       <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_70%_100%,#1b2547_0%,#0e1628_55%,#0b1120_100%)]" />
-      <div className={`absolute inset-0 transition-opacity duration-[1200ms] ease-out ${ready ? "opacity-100" : "opacity-0"}`}>
+      <div className={`absolute inset-0 transition-opacity duration-[1200ms] ease-out ${ready ? "pointer-events-auto opacity-100" : "opacity-0"}`}>
         {Scene && (
           <WebGLBoundary>
             <Scene reduced={reduced} onReady={() => setReady(true)} />

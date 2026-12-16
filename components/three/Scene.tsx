@@ -1,39 +1,91 @@
 "use client";
 
 import { PerformanceMonitor } from "@react-three/drei";
-import { Canvas } from "@react-three/fiber";
-import { useState } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Bloom, EffectComposer, ToneMapping } from "@react-three/postprocessing";
+import { ToneMappingMode } from "postprocessing";
+import { Suspense, useEffect, useState } from "react";
+import { env } from "@/lib/three/env";
+import { preloadModels } from "./assets";
 import { CameraRig } from "./CameraRig";
 import { CHAPTERS } from "./chapters";
-import { Greybox } from "./Greybox";
+import { City, cityStats } from "./City";
+import { Districts } from "./Districts";
+import { Drone } from "./Drone";
+import { Logistics } from "./Logistics";
+import { PacketFlow } from "./PacketFlow";
+import { FOG_COLOR, Sky } from "./Sky";
 
-const BG = "#0e1628";
+preloadModels();
+
+/** Fires once every model behind the Suspense boundary has loaded and mounted. */
+function Ready({ onReady }: { onReady: () => void }) {
+  useEffect(() => {
+    const id = requestAnimationFrame(() => requestAnimationFrame(onReady));
+    return () => cancelAnimationFrame(id);
+  }, [onReady]);
+  return null;
+}
+
+/** `?debug` exposes renderer stats on window.__scene (used for the triangle budget check). */
+function Stats() {
+  const gl = useThree((s) => s.gl);
+  const on = typeof window !== "undefined" && window.location.search.includes("debug");
+  useFrame(() => {
+    if (on) (window as unknown as { __scene: unknown }).__scene = { ...gl.info.render, calls: gl.info.render.calls, city: cityStats };
+  });
+  return null;
+}
 
 export default function Scene({ reduced, onReady }: { reduced: boolean; onReady: () => void }) {
-  // Adaptive quality: start conservative, climb on strong devices, drop on weak ones.
-  const [dpr, setDpr] = useState(1.25);
+  env.reduced = reduced;
+  const [hi, setHi] = useState(() => window.innerWidth >= 768 && (navigator.hardwareConcurrency ?? 8) >= 4);
+  const [dpr, setDpr] = useState(() => Math.min(window.devicePixelRatio, hi ? 1.5 : 1));
+  env.quality = hi ? "high" : "low";
 
   return (
     <Canvas
       dpr={dpr}
-      gl={{ antialias: true, powerPreference: "high-performance", stencil: false }}
-      camera={{ fov: 45, near: 0.1, far: 700, position: CHAPTERS[0].cam }}
-      onCreated={() => requestAnimationFrame(onReady)}
+      gl={{ antialias: !hi, powerPreference: "high-performance", stencil: false }}
+      camera={{ fov: 45, near: 0.1, far: 1400, position: CHAPTERS[0].cam }}
+      style={{ touchAction: "pan-y" }}
     >
+      {/* Adaptive quality: climb to DPR 2 on strong GPUs, drop DPR + bloom on weak ones */}
       <PerformanceMonitor
         onIncline={() => setDpr(Math.min(2, window.devicePixelRatio))}
-        onDecline={() => setDpr(1)}
-        onFallback={() => setDpr(0.85)}
+        onDecline={() => {
+          setDpr(1);
+          setHi(false);
+        }}
+        onFallback={() => {
+          setDpr(0.85);
+          setHi(false);
+        }}
         flipflops={3}
       />
-      <color attach="background" args={[BG]} />
-      <fog attach="fog" args={[BG, 70, 430]} />
-      <hemisphereLight args={["#a3b3ec", "#1a1f35", 1.25]} />
-      {/* warm low "dusk" key from front-left (lights the faces the camera sees) + cool rim from behind */}
-      <directionalLight position={[-90, 70, 160]} intensity={1.9} color="#ffb48a" />
-      <directionalLight position={[120, 50, -120]} intensity={0.7} color="#7c8cff" />
-      <Greybox />
+      <fog attach="fog" args={[FOG_COLOR, 90, 520]} />
+      <Sky />
+      <hemisphereLight args={["#8496d6", "#151b33", 0.85]} />
+      <directionalLight position={[-90, 70, 160]} intensity={1.55} color="#ffb48a" />
+      <directionalLight position={[120, 50, -120]} intensity={0.8} color="#7c8cff" />
+
+      <Suspense fallback={null}>
+        <City />
+        <Districts />
+        <Logistics />
+        <Drone />
+        <Ready onReady={onReady} />
+      </Suspense>
+      <PacketFlow />
       <CameraRig reduced={reduced} />
+      <Stats />
+
+      {hi && (
+        <EffectComposer multisampling={4}>
+          <Bloom mipmapBlur luminanceThreshold={1.0} luminanceSmoothing={0.2} intensity={0.75} radius={0.72} />
+          <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+        </EffectComposer>
+      )}
     </Canvas>
   );
 }

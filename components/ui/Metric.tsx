@@ -12,7 +12,10 @@ export function Metric({ value, size = "lg" }: { value: string; size?: "lg" | "s
       {b && <p className={`${size === "lg" ? "mb-2" : "mb-1"} text-[13px] text-faint`}>was {a}</p>}
       {m ? (
         <p className="flex items-baseline gap-2 whitespace-nowrap">
-          <span className={`${size === "lg" ? "text-[2.1rem]" : "text-[1.55rem]"} font-semibold leading-none tracking-[-0.04em] text-ink`}>{m[1]}</span>
+          <span className={`${size === "lg" ? "text-[2.1rem]" : "text-[1.55rem]"} font-semibold leading-none tracking-[-0.04em] text-ink`}>
+            <span aria-hidden data-decode={m[1]}>{m[1]}</span>
+            <span className="sr-only">{m[1]}</span>
+          </span>
           {m[2] && <span className="text-sm text-muted">{m[2]}</span>}
         </p>
       ) : (
