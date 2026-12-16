@@ -23,6 +23,30 @@ const NAV = [
   ["contact", "Contact"],
 ] as const;
 
+/**
+ * "30 min → <1 min"  →  caption "was 30 min", big "<1" + small "min".
+ * "100k+ records/sec" →  big "100k+" + small "records/sec".
+ * Non-numeric metrics ("all services") render as a quiet label.
+ */
+function Metric({ value }: { value: string }) {
+  const [a, b] = value.split("→").map((x) => x.trim());
+  const now = b ?? a;
+  const m = now.match(/^([~<>]?[\d.,]+(?:[–-][\d.,]+)?[k%+]*\+?)\s*(.*)$/);
+  return (
+    <div className="tnum">
+      {b && <p className="mb-2 text-[13px] text-faint">was {a}</p>}
+      {m ? (
+        <p className="flex items-baseline gap-2 whitespace-nowrap">
+          <span className="text-[2.1rem] font-semibold leading-none tracking-[-0.04em] text-ink">{m[1]}</span>
+          {m[2] && <span className="text-sm text-muted">{m[2]}</span>}
+        </p>
+      ) : (
+        <p className="text-lg font-medium leading-tight tracking-tight text-ink">{now}</p>
+      )}
+    </div>
+  );
+}
+
 const shell = "mx-auto w-full max-w-[1240px] px-6 md:px-10";
 
 /** Editorial section: sticky index label on the left, content on the right. */
@@ -123,16 +147,16 @@ export function SimpleView({ mode }: { mode: "2d" | "3d" }) {
               <h3 className="text-4xl font-semibold tracking-[-0.035em] md:text-5xl">{experience.company}</h3>
               <p className="mt-3 text-lg text-muted">{experience.role}</p>
             </div>
-            <p className="font-mono text-sm text-faint">
-              {experience.dates} · {experience.location}
+            <p className="text-sm text-muted">
+              <span className="tnum">{experience.dates}</span> <span className="text-faint">·</span> {experience.location}
             </p>
           </div>
 
           <ol className="mt-12 border-t border-line">
             {experience.bullets.map((b, i) => (
-              <li key={b.text} className="reveal grid gap-2 border-b border-line py-6 md:grid-cols-[13rem_1fr] md:gap-8" style={d(i * 50)}>
-                <span className="tnum font-mono text-sm text-teal">{b.metric}</span>
-                <p className="text-pretty leading-relaxed text-muted">{b.text}</p>
+              <li key={b.text} className="reveal grid gap-4 border-b border-line py-8 md:grid-cols-[15rem_1fr] md:gap-10" style={d(i * 50)}>
+                <div className="md:pt-0.5">{b.metric && <Metric value={b.metric} />}</div>
+                <p className="max-w-[62ch] text-pretty text-[17px] leading-[1.7] text-[#b3bdd0]">{b.text}</p>
               </li>
             ))}
           </ol>
