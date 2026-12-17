@@ -172,3 +172,10 @@ content stream, not covered) and the contact line points at this site. The origi
 
 - [ ] Optional: custom domain (then update `profile.siteUrl` and the resume link).
 - [ ] Optional: sound (off by default) was skipped to keep the payload lean.
+
+## Trailer (for social posts)
+
+`node scripts/record-trailer.mjs` records a frame-perfect 60 fps fly-through of the live site: the page
+clock is frozen with Playwright's clock API and advanced exactly 1/60 s per captured frame, so the
+output is smooth regardless of render speed. Encode:
+`ffmpeg -framerate 60 -i .playwright-mcp/frames/f%05d.jpg -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -movflags +faststart trailer.mp4`
