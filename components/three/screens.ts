@@ -46,29 +46,47 @@ function bg(ctx: CanvasRenderingContext2D, w: number, h: number) {
 const TERM: { prompt?: boolean; text: string; color?: string }[] = [
   { prompt: true, text: "whoami" },
   { text: "Aryan Mankame", color: INK },
-  { text: "Software Development Engineer · Deutsche Bank · Pune", color: MUTED },
+  { text: "Software Development Engineer", color: MUTED },
+  { text: "Deutsche Bank · Pune, India", color: MUTED },
   { prompt: true, text: "ls ~/projects" },
-  { text: "jobhunter/  logistics-engine/  mongo-bolt/", color: VIOLET },
-  { text: "ehm-cervix/  fittrackme/", color: VIOLET },
+  { text: "jobhunter/  logistics-engine/", color: VIOLET },
+  { text: "mongo-bolt/  ehm-cervix/  fittrackme/", color: VIOLET },
   { prompt: true, text: "" },
 ];
 
+/** Glow ≤ 1.0 keeps every screen under the bloom threshold, so text never gets smeared. */
+const SCREEN_GLOW = 1.0;
+
 export function terminalScreen() {
   const W = 1024, H = 576;
-  const { ctx, tex, material } = canvas(W, H, 1.35);
+  const { ctx, tex, material } = canvas(W, H, SCREEN_GLOW);
   let chars = 0, last = -1, blink = 0;
   const total = TERM.reduce((n, l) => n + l.text.length + 6, 0);
 
   const draw = (typed: number, caretOn: boolean) => {
     const { mono } = fonts();
     bg(ctx, W, H);
-    ctx.font = `500 30px ${mono}`;
+    // window chrome
+    ctx.fillStyle = "rgba(255,255,255,0.06)";
+    ctx.fillRect(0, 0, W, 34);
+    ["#f43f5e", "#fbbf24", "#2dd4bf"].forEach((c, i) => {
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.arc(24 + i * 22, 17, 6, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.fillStyle = MUTED;
+    ctx.font = `500 17px ${mono}`;
+    ctx.textBaseline = "middle";
+    ctx.fillText("aryan@pune — zsh", W / 2 - 80, 18);
+
+    ctx.font = `600 34px ${mono}`;
     ctx.textBaseline = "top";
-    let budget = typed, y = 46;
+    let budget = typed, y = 56;
     for (const line of TERM) {
       if (budget <= 0) break;
       const n = Math.min(line.text.length, budget);
-      let x = 44;
+      let x = 36;
       if (line.prompt) {
         ctx.fillStyle = TEAL;
         ctx.fillText("aryan@pune", x, y);
@@ -85,9 +103,9 @@ export function terminalScreen() {
       const isLast = budget <= 0 || line === TERM[TERM.length - 1];
       if (isLast && caretOn) {
         ctx.fillStyle = TEAL;
-        ctx.fillRect(x + 4, y + 2, 16, 30);
+        ctx.fillRect(x + 4, y + 2, 18, 34);
       }
-      y += 64;
+      y += 62;
     }
     tex.needsUpdate = true;
   };
@@ -107,10 +125,41 @@ export function terminalScreen() {
   return { tex, material, tick };
 }
 
+/** Portrait monitor: an editor with syntax-coloured lines (abstract — no text claims). */
+export function editorScreen() {
+  const W = 320, H = 550;
+  const { ctx, tex, material } = canvas(W, H, SCREEN_GLOW);
+  bg(ctx, W, H);
+  ctx.fillStyle = "rgba(255,255,255,0.05)";
+  ctx.fillRect(0, 0, 34, H);
+  const cols = [TEAL, VIOLET, INK, MUTED, AMBER, "#7dd3fc"];
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 26; i++) {
+    const y = 16 + i * 20.5;
+    ctx.fillStyle = "rgba(143,155,179,0.45)";
+    ctx.fillRect(10, y + 4, 14, 6);
+    let x = 44 + (i % 5 === 0 ? 0 : 16 + Math.floor(rnd() * 3) * 16);
+    const n = 1 + Math.floor(rnd() * 4);
+    for (let k = 0; k < n && x < W - 20; k++) {
+      const w = 18 + rnd() * 70;
+      ctx.fillStyle = cols[Math.floor(rnd() * cols.length)];
+      ctx.globalAlpha = 0.85;
+      ctx.fillRect(x, y + 2, Math.min(w, W - 14 - x), 9);
+      x += w + 8;
+    }
+    ctx.globalAlpha = 1;
+  }
+  ctx.fillStyle = "rgba(45,212,191,0.12)";
+  ctx.fillRect(34, 16 + 9 * 20.5 - 3, W - 34, 18);
+  tex.needsUpdate = true;
+  return { tex, material };
+}
+
 // ───────────────────────── bank outage counter ─────────────────────────
 export function counterScreen() {
   const W = 1024, H = 360;
-  const { ctx, tex, material } = canvas(W, H, 1.3);
+  const { ctx, tex, material } = canvas(W, H, SCREEN_GLOW);
   const draw = (after: boolean) => {
     const { sans, mono } = fonts();
     bg(ctx, W, H);
@@ -134,7 +183,7 @@ export function counterScreen() {
 // ───────────────────────── query billboard ─────────────────────────
 export function billboardScreen() {
   const W = 1024, H = 500;
-  const { ctx, tex, material } = canvas(W, H, 1.25);
+  const { ctx, tex, material } = canvas(W, H, SCREEN_GLOW);
   const bars = Array.from({ length: 28 }, (_, i) => 0.55 + 0.35 * Math.sin(i * 0.7));
   const draw = (time: number) => {
     const { sans, mono } = fonts();
@@ -164,7 +213,7 @@ export function billboardScreen() {
 
 export function signScreen(text: string) {
   const W = 512, H = 152;
-  const { ctx, tex, material } = canvas(W, H, 1.2);
+  const { ctx, tex, material } = canvas(W, H, SCREEN_GLOW);
   const { mono } = fonts();
   bg(ctx, W, H);
   ctx.fillStyle = TEAL;
@@ -182,7 +231,7 @@ export const gaugeAngle = (s: number) => ((-100 + (s / 30) * 200) * Math.PI) / 1
 
 export function gaugeScreen() {
   const W = 512, H = 512;
-  const { ctx, tex, material } = canvas(W, H, 1.2);
+  const { ctx, tex, material } = canvas(W, H, SCREEN_GLOW);
   const { sans, mono } = fonts();
   const cx = W / 2, cy = H / 2 + 30, R = 190;
   const pt = (a: number, r: number) => [cx + Math.sin(a) * r, cy - Math.cos(a) * r] as const;
@@ -237,7 +286,7 @@ const SCORES = [
 
 export function scoreboardScreen() {
   const W = 1024, H = 380;
-  const { ctx, tex, material } = canvas(W, H, 1.25);
+  const { ctx, tex, material } = canvas(W, H, SCREEN_GLOW);
   const draw = (p: number) => {
     const { sans, mono } = fonts();
     bg(ctx, W, H);
@@ -272,7 +321,7 @@ export function scoreboardScreen() {
 
 export function labScreen() {
   const W = 1024, H = 215;
-  const { ctx, tex, material } = canvas(W, H, 1.25);
+  const { ctx, tex, material } = canvas(W, H, SCREEN_GLOW);
   const { sans, mono } = fonts();
   bg(ctx, W, H);
   ctx.fillStyle = MUTED;

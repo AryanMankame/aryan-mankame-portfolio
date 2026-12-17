@@ -23,7 +23,7 @@ export type Chapter = {
 export const CHAPTERS: Chapter[] = [
   {
     id: "hero", label: "Workstation", kicker: "00", title: "SYSTEMS CITY",
-    cam: [0, 21.75, 114.1], target: [0, 20.95, 100],
+    cam: [-0.5, 21.75, 112.8], target: [-0.75, 21.18, 100],
     exit: { cam: [0, 22.6, 99], target: [0, 19, 55] },                      // push out through the window
     portraitPull: 0,
   },

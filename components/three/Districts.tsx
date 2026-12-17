@@ -7,7 +7,7 @@ import { env, ramp } from "@/lib/three/env";
 import { scrollState } from "@/lib/three/scroll";
 import { useModel } from "./assets";
 import { DISTRICTS } from "./chapters";
-import { billboardScreen, counterScreen, gaugeAngle, gaugeScreen, labScreen, scoreboardScreen, signScreen, terminalScreen } from "./screens";
+import { billboardScreen, counterScreen, editorScreen, gaugeAngle, gaugeScreen, labScreen, scoreboardScreen, signScreen, terminalScreen } from "./screens";
 
 const near = (c: number, r = 1.6) => Math.abs(scrollState.t - c) < r;
 const time = (s: { clock: { elapsedTime: number } }) => (env.reduced ? 0 : s.clock.elapsedTime);
@@ -29,16 +29,22 @@ function Hero() {
   const term = useMemo(() => terminalScreen(), []);
   useLayoutEffect(() => {
     (scene.getObjectByName("Screen") as Mesh).material = term.material;
+    const s2 = scene.getObjectByName("Screen2") as Mesh | undefined;
+    if (s2) s2.material = editorScreen().material;
     term.tick(0, env.reduced);
-    // the portrait monitor is a dark editor glow, not a flat slab
-    scene.traverse((o) => {
-      const m = o as Mesh;
-      if (m.isMesh && m.name !== "Screen" && (m.material as MeshStandardMaterial).name === "Screen")
-        m.material = new MeshBasicMaterial({ color: new Color("#0c2733"), toneMapped: false });
-    });
   }, [scene, term]);
   useFrame((_, dt) => near(0, 1.2) && term.tick(Math.min(dt, 0.1), env.reduced));
-  return <primitive object={scene} position={DISTRICTS.hero} />;
+  const [x, , z] = DISTRICTS.hero;
+  return (
+    <>
+      <primitive object={scene} position={DISTRICTS.hero} />
+      {/* practical lights: desk lamp, monitor spill, pendant — give the setup shape and depth */}
+      <pointLight position={[x + 0.78, 21.45, z - 3.3]} color="#ffb06b" intensity={2.2} distance={4.5} decay={2} />
+      <pointLight position={[x, 21.45, z - 2.7]} color="#2dd4bf" intensity={1.1} distance={3.2} decay={2} />
+      <pointLight position={[x, 22.9, z - 3.2]} color="#ffcf9a" intensity={3.2} distance={7} decay={2} />
+      <pointLight position={[x - 5.9, 21.2, z - 3.0]} color="#7c3aed" intensity={0.9} distance={3} decay={2} />
+    </>
+  );
 }
 
 // ═════════════════════════ 01 · Bank tower ═════════════════════════

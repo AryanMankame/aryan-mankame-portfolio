@@ -52,7 +52,9 @@ screen = plane_uv("Screen", 0.9, 0.506, (0, 3.6085, DZ + 0.47), "Screen", c)
 
 # second (portrait) monitor + ceiling light strips + floor lamp
 S.append(bbox("mon2_bezel", (0.36, 0.04, 0.6), (-0.72, 3.66, DZ + 0.5), "WallDark", c, rot=(0, 0, 0.35), bev=0.006))
-S.append(box("mon2_glow", (0.32, 0.01, 0.55), (-0.715, 3.635, DZ + 0.5), "Screen", c, rot=(0, 0, 0.35)))
+scr2 = plane_uv("Screen2", 0.32, 0.55, (0, 0, 0), "Screen", c)   # code-editor screen, painted in three.js
+scr2.rotation_euler = (0, 0, 0.35)
+scr2.location = (-0.72 + 0.022 * __import__("math").sin(0.35), 3.66 - 0.022 * __import__("math").cos(0.35), DZ + 0.5)
 S.append(box("mon2_neck", (0.04, 0.04, 0.22), (-0.72, 3.68, DZ + 0.13), "WallDark", c))
 for x in (-4.5, 4.5):
     S.append(box(f"ceil_led{x}", (0.12, 7.5, 0.04), (x, 0, F + 4.56), "GlowWhite", c))
@@ -83,8 +85,8 @@ for k in range(5):
     ch.append(box(f"cl{k}", (0.32, 0.04, 0.03), (0.15 * cos(a), 0.15 * sin(a), 0.06), "Metal", c, rot=(0, 0, a)))
 chair = join(ch, "chair")
 set_origin(chair, (0, 0, 0))
-chair.location = (-1.1, 2.5, F)
-chair.rotation_euler = (0, 0, 0.7)
+chair.location = (-2.15, 1.75, F)   # pushed back-left: never between the camera and the desk
+chair.rotation_euler = (0, 0, 1.15)
 S.append(chair)
 
 # ── small server rack in the corner (backend engineer's home lab)

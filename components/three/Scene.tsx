@@ -2,7 +2,7 @@
 
 import { PerformanceMonitor } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { PMREMGenerator } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { env } from "@/lib/three/env";
@@ -29,17 +29,37 @@ function Ready({ onReady }: { onReady: () => void }) {
   return null;
 }
 
-/** `?debug` exposes per-frame renderer totals (all passes, incl. bloom) on window.__scene. */
-function Stats() {
+/**
+ * `?debug`: per-frame renderer totals on window.__scene, plus a small on-screen readout
+ * (pixel ratio · quality level · fps · triangles) so quality can be checked on any machine.
+ */
+function Stats({ level }: { level: number }) {
   const gl = useThree((s) => s.gl);
   const on = typeof window !== "undefined" && window.location.search.includes("debug");
+  const acc = useMemo(() => ({ frames: 0, t: 0, fps: 0 }), []);
   useEffect(() => {
-    if (on) gl.info.autoReset = false;
+    if (!on) return;
+    gl.info.autoReset = false;
+    const el = document.createElement("div");
+    el.id = "__dbg";
+    el.style.cssText = "position:fixed;left:12px;bottom:12px;z-index:99;font:12px ui-monospace,monospace;color:#2dd4bf;background:rgba(5,8,16,.85);padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.1)";
+    document.body.appendChild(el);
+    return () => el.remove();
   }, [gl, on]);
-  useFrame(() => {
+  useFrame((_, dt) => {
     if (!on) return;
     const { calls, triangles, lines } = gl.info.render;
-    (window as unknown as { __scene: unknown }).__scene = { calls, triangles, lines, city: cityStats };
+    acc.frames++;
+    acc.t += dt;
+    if (acc.t > 0.5) {
+      acc.fps = Math.round(acc.frames / acc.t);
+      acc.frames = 0;
+      acc.t = 0;
+    }
+    const dpr = gl.getPixelRatio();
+    (window as unknown as { __scene: unknown }).__scene = { calls, triangles, lines, dpr, level, fps: acc.fps, city: cityStats };
+    const el = document.getElementById("__dbg");
+    if (el) el.textContent = `dpr ${dpr.toFixed(2)} · level ${level} · ${acc.fps} fps · ${Math.round(triangles / 1000)}k tris · ${calls} calls`;
     gl.info.reset();
   }, -1);
   return null;
@@ -63,12 +83,23 @@ function Environment() {
   return null;
 }
 
+/**
+ * Quality ladder (adaptive, but never trigger-happy):
+ *   0 full: native DPR (≤ 2) + bloom   1: native DPR, no bloom   2: DPR ≤ 1.5   3: DPR ≤ 1.25
+ * The monitor only starts after a warm-up (shader compile + texture upload make the first
+ * seconds slow on every machine), and it sheds bloom before it ever touches resolution.
+ */
 export default function Scene({ reduced, onReady }: { reduced: boolean; onReady: () => void }) {
   env.reduced = reduced;
-  const [hi, setHi] = useState(() => window.innerWidth >= 768 && (navigator.hardwareConcurrency ?? 8) >= 4);
-  // Render at the display's real pixel density (Retina = 2) — upscaling was the main source of blur.
-  const [dpr, setDpr] = useState(() => Math.min(window.devicePixelRatio, hi ? 2 : 1.5));
-  env.quality = hi ? "high" : "low";
+  const [level, setLevel] = useState(() => (window.innerWidth >= 768 && (navigator.hardwareConcurrency ?? 8) >= 4 ? 0 : 2));
+  const [watch, setWatch] = useState(false);
+  const native = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = level <= 1 ? native : level === 2 ? Math.min(native, 1.5) : Math.min(native, 1.25);
+  env.quality = level <= 1 ? "high" : "low"; // read once, when the facade textures are first painted
+  useEffect(() => {
+    const id = window.setTimeout(() => setWatch(true), 7000);
+    return () => window.clearTimeout(id);
+  }, []);
 
   return (
     <Canvas
@@ -77,19 +108,18 @@ export default function Scene({ reduced, onReady }: { reduced: boolean; onReady:
       camera={{ fov: 45, near: 0.1, far: 1400, position: CHAPTERS[0].cam }}
       style={{ touchAction: "pan-y" }}
     >
-      {/* Adaptive quality: climb to DPR 2 on strong GPUs, drop DPR + bloom on weak ones */}
-      <PerformanceMonitor
-        onIncline={() => setDpr(Math.min(2, window.devicePixelRatio))}
-        onDecline={() => {
-          setDpr((d) => Math.max(1.25, d - 0.25));
-          setHi(false);
-        }}
-        onFallback={() => {
-          setDpr(1);
-          setHi(false);
-        }}
-        flipflops={3}
-      />
+      {watch && (
+        <PerformanceMonitor
+          ms={500}
+          iterations={8}
+          threshold={0.8}
+          bounds={(hz) => (hz > 90 ? [48, 85] : [40, 58])}
+          flipflops={4}
+          onDecline={() => setLevel((l) => Math.min(3, l + 1))}
+          onIncline={() => setLevel((l) => Math.max(0, l - 1))}
+          onFallback={() => setLevel(2)}
+        />
+      )}
       <fog attach="fog" args={[FOG_COLOR, 140, 640]} />
       <Environment />
       <Sky />
@@ -106,11 +136,12 @@ export default function Scene({ reduced, onReady }: { reduced: boolean; onReady:
       </Suspense>
       <PacketFlow />
       <CameraRig reduced={reduced} />
-      <Stats />
+      <Stats level={level} />
 
-      {hi && (
+      {level === 0 && (
         <Suspense fallback={null}>
-          <Effects />
+          {/* at 2× the pixels are already fine enough: skip 4× MSAA, the single biggest GPU cost */}
+          <Effects multisampling={dpr >= 1.75 ? 0 : 4} />
         </Suspense>
       )}
     </Canvas>
