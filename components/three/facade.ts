@@ -154,7 +154,7 @@ export function facadeMaterials(maxAniso: number, hi: boolean): FacadeSet {
   const S = hi ? 2048 : 1024;
   const make = (style: Style, instanced: boolean) => {
     const t = paint(style, S, style === "office" ? 11 : 23);
-    [t.map, t.emissiveMap, t.roughnessMap].forEach((x) => (x.anisotropy = maxAniso));
+    [t.map, t.emissiveMap, t.roughnessMap].forEach((x) => (x.anisotropy = Math.min(8, maxAniso))); // 16× on ~200 buildings was a GPU hog
     const m = new MeshStandardMaterial({
       ...t,
       color: new Color("#ffffff"),

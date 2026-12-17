@@ -2,7 +2,7 @@
 
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
-import { BoxGeometry, Color, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, Vector3 } from "three";
+import { AdditiveBlending, BoxGeometry, CanvasTexture, Color, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, SRGBColorSpace, Vector3 } from "three";
 import { env, ramp } from "@/lib/three/env";
 import { scrollState } from "@/lib/three/scroll";
 import { useModel } from "./assets";
@@ -34,17 +34,43 @@ function Hero() {
     term.tick(0, env.reduced);
   }, [scene, term]);
   useFrame((_, dt) => near(0, 1.2) && term.tick(Math.min(dt, 0.1), env.reduced));
-  const [x, , z] = DISTRICTS.hero;
+  const pools = useMemo(() => heroLightPools(), []);
   return (
     <>
       <primitive object={scene} position={DISTRICTS.hero} />
-      {/* practical lights: desk lamp, monitor spill, pendant — give the setup shape and depth */}
-      <pointLight position={[x + 0.78, 21.45, z - 3.3]} color="#ffb06b" intensity={2.2} distance={4.5} decay={2} />
-      <pointLight position={[x, 21.45, z - 2.7]} color="#2dd4bf" intensity={1.1} distance={3.2} decay={2} />
-      <pointLight position={[x, 22.9, z - 3.2]} color="#ffcf9a" intensity={3.2} distance={7} decay={2} />
-      <pointLight position={[x - 5.9, 21.2, z - 3.0]} color="#7c3aed" intensity={0.9} distance={3} decay={2} />
+      {/* baked-style light pools instead of point lights: every real light costs every pixel of the city */}
+      <primitive object={pools} position={DISTRICTS.hero} />
     </>
   );
+}
+
+/** Warm lamp + teal monitor spill + pendant pool on the desk/floor, as additive decals. */
+function heroLightPools() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const x = c.getContext("2d")!;
+  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, "rgba(255,255,255,0.9)");
+  g.addColorStop(0.5, "rgba(255,255,255,0.25)");
+  g.addColorStop(1, "rgba(255,255,255,0)");
+  x.fillStyle = g;
+  x.fillRect(0, 0, 128, 128);
+  const tex = new CanvasTexture(c);
+  tex.colorSpace = SRGBColorSpace;
+  const group = new Group();
+  const F = 20.2, DZ = F + 0.75;
+  const add = (color: string, k: number, px: number, py: number, pz: number, w: number, d: number) => {
+    const m = new Mesh(new PlaneGeometry(w, d), new MeshBasicMaterial({ map: tex, color: new Color(color).multiplyScalar(k), transparent: true, depthWrite: false, blending: AdditiveBlending, toneMapped: false }));
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(px, py, pz);
+    group.add(m);
+  };
+  // three.js local coords of the hero district (blender y → -z)
+  add("#ffb06b", 0.55, 0.62, DZ + 0.035, -3.35, 1.3, 0.9);   // desk lamp on the desk top
+  add("#2dd4bf", 0.22, 0.0, DZ + 0.034, -3.25, 1.5, 0.7);    // monitor spill
+  add("#ffcf9a", 0.32, 0.0, F + 0.02, -3.0, 4.2, 3.4);       // pendant pool on the floor/rug
+  add("#7c3aed", 0.18, -5.9, F + 0.02, -3.2, 1.6, 1.6);      // rack LEDs
+  return group;
 }
 
 // ═════════════════════════ 01 · Bank tower ═════════════════════════
@@ -143,9 +169,9 @@ function Query() {
     r.prism.rotation.y = T * 0.5;
     r.beamMat.emissiveIntensity = 1.1 + 0.5 * Math.sin(T * 3);
     acc.current += dt;
-    if (acc.current > 0.12) {
+    if (acc.current > 0.25 && Math.abs(scrollState.t - 2) < 0.7) {
       acc.current = 0;
-      bb.draw(T);
+      bb.draw(T); // only animate the billboard while we're actually at this chapter
     }
     let k = 0;
     packets.paths.forEach((p, pi) => {

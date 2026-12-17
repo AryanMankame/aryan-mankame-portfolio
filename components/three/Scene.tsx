@@ -20,12 +20,28 @@ preloadModels();
 
 const Effects = lazy(() => import("./Effects"));
 
-/** Fires once every model behind the Suspense boundary has loaded and mounted. */
+/**
+ * Fires once every model behind the Suspense boundary has loaded and mounted — after compiling
+ * every shader in the scene up front, so no material compiles mid-scroll (that was a 1 s freeze).
+ */
 function Ready({ onReady }: { onReady: () => void }) {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const camera = useThree((s) => s.camera);
   useEffect(() => {
-    const id = requestAnimationFrame(() => requestAnimationFrame(onReady));
-    return () => cancelAnimationFrame(id);
-  }, [onReady]);
+    let cancelled = false;
+    const done = () => !cancelled && requestAnimationFrame(() => requestAnimationFrame(onReady));
+    // compileAsync uses KHR_parallel_shader_compile when available; fall back to sync compile
+    const p = (gl as unknown as { compileAsync?: (s: unknown, c: unknown) => Promise<unknown> }).compileAsync;
+    if (p) p.call(gl, scene, camera).then(done, done);
+    else {
+      gl.compile(scene, camera);
+      done();
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [gl, scene, camera, onReady]);
   return null;
 }
 
@@ -85,13 +101,18 @@ function Environment() {
 
 /**
  * Quality ladder (adaptive, but never trigger-happy):
- *   0 full: native DPR (≤ 2) + bloom   1: native DPR, no bloom   2: DPR ≤ 1.5   3: DPR ≤ 1.25
+ *   0 (opt-in ?q=0): native DPR + bloom/lens   1 default: native DPR   2: DPR ≤ 1.5   3: DPR ≤ 1.25
  * The monitor only starts after a warm-up (shader compile + texture upload make the first
  * seconds slow on every machine), and it sheds bloom before it ever touches resolution.
  */
 export default function Scene({ reduced, onReady }: { reduced: boolean; onReady: () => void }) {
   env.reduced = reduced;
-  const [level, setLevel] = useState(() => (window.innerWidth >= 768 && (navigator.hardwareConcurrency ?? 8) >= 4 ? 0 : 2));
+  // `?q=0..3` pins a quality level (used to profile each tier); otherwise pick by device.
+  const forced = /[?&]q=(\d)/.exec(window.location.search);
+  // Default tier 1: native DPR, no post-processing. Profiling on a MacBook showed the bloom/lens
+  // pipeline doubled GPU frame time (21% dropped frames vs 6%), while 2× vs 1.5× DPR barely mattered.
+  // Tier 0 (bloom + cut lens effects) stays available with ?q=0 for strong GPUs.
+  const [level, setLevel] = useState(() => (forced ? +forced[1] : window.innerWidth >= 768 && (navigator.hardwareConcurrency ?? 8) >= 4 ? 1 : 2));
   const [watch, setWatch] = useState(false);
   const native = Math.min(window.devicePixelRatio || 1, 2);
   const dpr = level <= 1 ? native : level === 2 ? Math.min(native, 1.5) : Math.min(native, 1.25);
@@ -108,15 +129,15 @@ export default function Scene({ reduced, onReady }: { reduced: boolean; onReady:
       camera={{ fov: 45, near: 0.1, far: 1400, position: CHAPTERS[0].cam }}
       style={{ touchAction: "pan-y" }}
     >
-      {watch && (
+      {watch && !forced && (
         <PerformanceMonitor
           ms={500}
           iterations={8}
           threshold={0.8}
-          bounds={(hz) => (hz > 90 ? [48, 85] : [40, 58])}
+          bounds={(hz) => (hz > 90 ? [60, 100] : [50, 58])}
           flipflops={4}
           onDecline={() => setLevel((l) => Math.min(3, l + 1))}
-          onIncline={() => setLevel((l) => Math.max(0, l - 1))}
+          onIncline={() => setLevel((l) => Math.max(1, l - 1))}
           onFallback={() => setLevel(2)}
         />
       )}

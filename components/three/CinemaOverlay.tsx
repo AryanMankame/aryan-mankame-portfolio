@@ -51,8 +51,7 @@ export function CinemaOverlay({ reduced }: { reduced: boolean }) {
         card.current!.style.opacity = String(op);
         if (!reduced) {
           const k = easeOut(p / 0.55);
-          card.current!.style.transform = `translate(-50%,-50%) scale(${1.16 - 0.16 * k})`;
-          title.current!.style.letterSpacing = `${0.34 - 0.27 * k}em`;
+          card.current!.style.transform = `translate(-50%,-50%) scale(${1.22 - 0.22 * k})`; // transform only: no per-frame layout
           line.current!.style.transform = `scaleX(${k})`;
         }
       } else card.current!.style.opacity = "0";
@@ -70,7 +69,7 @@ export function CinemaOverlay({ reduced }: { reduced: boolean }) {
       <div ref={bottom} className="absolute inset-x-0 bottom-0 h-[11vh] origin-bottom bg-black" style={{ transform: "scaleY(0)" }} />
       <div ref={card} className="absolute left-1/2 top-[31%] w-[94vw] text-center opacity-0 will-change-transform" style={{ transform: "translate(-50%,-50%)" }}>
         <p ref={kicker} className="font-mono text-[11px] uppercase tracking-[0.42em] text-teal md:text-[13px]" />
-        <p ref={title} className="mt-4 text-[clamp(1.7rem,5.6vw,5.75rem)] md:whitespace-nowrap font-bold uppercase leading-none text-white [text-shadow:0_0_40px_rgba(20,184,166,0.35),0_4px_30px_rgba(0,0,0,0.6)]" />
+        <p ref={title} className="mt-4 text-[clamp(1.7rem,5.6vw,5.75rem)] tracking-[0.1em] md:whitespace-nowrap font-bold uppercase leading-none text-white [text-shadow:0_0_40px_rgba(20,184,166,0.35),0_4px_30px_rgba(0,0,0,0.6)]" />
         <div ref={line} className="mx-auto mt-6 h-px w-56 origin-center bg-gradient-to-r from-transparent via-teal to-transparent" style={{ transform: "scaleX(0)" }} />
       </div>
     </div>

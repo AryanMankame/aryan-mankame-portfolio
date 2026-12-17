@@ -18,12 +18,12 @@ function fonts() {
 export type Screen = { tex: CanvasTexture; material: MeshBasicMaterial; draw: (...a: never[]) => void };
 
 /** Screens render at 2× their logical size (crisp text up close); drawing code stays in logical px. */
-function canvas(w: number, h: number, glow = 1.25) {
+function canvas(w: number, h: number, glow = 1.25, scale = 2) {
   const c = document.createElement("canvas");
-  c.width = w * 2;
-  c.height = h * 2;
+  c.width = w * scale;
+  c.height = h * scale;
   const ctx = c.getContext("2d")!;
-  ctx.scale(2, 2);
+  ctx.scale(scale, scale);
   const tex = new CanvasTexture(c);
   tex.colorSpace = SRGBColorSpace;
   tex.flipY = false;
@@ -183,7 +183,7 @@ export function counterScreen() {
 // ───────────────────────── query billboard ─────────────────────────
 export function billboardScreen() {
   const W = 1024, H = 500;
-  const { ctx, tex, material } = canvas(W, H, SCREEN_GLOW);
+  const { ctx, tex, material } = canvas(W, H, SCREEN_GLOW, 1); // animated: 1× keeps per-frame texture uploads small
   const bars = Array.from({ length: 28 }, (_, i) => 0.55 + 0.35 * Math.sin(i * 0.7));
   const draw = (time: number) => {
     const { sans, mono } = fonts();

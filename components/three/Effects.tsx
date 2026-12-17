@@ -21,7 +21,7 @@ export default function Effects({ multisampling = 4 }: { multisampling?: number 
   return (
     <EffectComposer multisampling={multisampling}>
       <primitive object={cinema} dispose={null} />
-      <Bloom mipmapBlur luminanceThreshold={1.12} luminanceSmoothing={0.15} intensity={0.62} radius={0.55} />
+      <Bloom mipmapBlur resolutionScale={0.5} levels={6} luminanceThreshold={1.12} luminanceSmoothing={0.15} intensity={0.62} radius={0.55} />
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
     </EffectComposer>
   );
