@@ -18,7 +18,7 @@ export function CtaButtons({ className = "" }: { className?: string }) {
     <div className={`flex flex-wrap items-center gap-x-5 gap-y-4 ${className}`}>
       {RESUME_PUBLISHABLE ? (
         <a className={`${pill} bg-ink text-[#0b1120] hover:bg-white`} href={profile.links.resume} target="_blank" rel="noopener">
-          Resume <span className="text-[#0b1120]/50">PDF</span>
+          Resume <span className="text-[#0b1120]/70">PDF</span>
           <Arrow className="transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
         </a>
       ) : (
