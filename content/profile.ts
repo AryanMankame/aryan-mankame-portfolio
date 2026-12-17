@@ -21,10 +21,10 @@ export type Project = {
 };
 
 /**
- * TODO(aryan): the current PDF contains your phone number. Flip this to true once
- * public/Aryan_Mankame_Resume.pdf is a phone-free version (or you approve publishing it).
+ * public/Aryan_Mankame_Resume.pdf is the public copy of the resume: the phone number is
+ * redacted (privacy rule) and the portfolio link points at this site. The original stays local.
  */
-export const RESUME_PUBLISHABLE = false;
+export const RESUME_PUBLISHABLE = true;
 
 export const profile = {
   name: "Aryan Mankame",
@@ -40,8 +40,7 @@ export const profile = {
     email: "mailto:aryan672002@gmail.com",
     emailAddress: "aryan672002@gmail.com",
   },
-  // TODO(aryan): confirm production domain.
-  siteUrl: "https://aryanmankame.vercel.app",
+  siteUrl: "https://aryan-mankame-portfolio.vercel.app",
 };
 
 export const experience = {

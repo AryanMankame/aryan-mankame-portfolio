@@ -1,0 +1,5 @@
+blender/
+reports/
+.playwright-mcp/
+*.blend
+*.blend1

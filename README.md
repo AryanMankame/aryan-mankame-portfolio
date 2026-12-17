@@ -155,11 +155,20 @@ preference all land on `/simple`; reduced motion + explicit 3D opt-in stays on `
 - Phone number is never published; email only as a `mailto:` link.
 - Every fact comes from `content/profile.ts`. Canvas-texture screens only render strings from it.
 
+## Deployment
+
+- Vercel project **aryan-mankame-portfolio** → https://aryan-mankame-portfolio.vercel.app (all routes static).
+- Code lives on the `systems-city` branch of `github.com/AryanMankame/aryan-mankame-portfolio`;
+  `main` still holds the previous site (deployed on Render). Production deploys go out with
+  `vercel deploy --prod` from this branch. Don't connect Vercel's Git integration with `main` as the
+  production branch, or a push to `main` would replace this site with the old one.
+
+## Resume
+
+`public/Aryan_Mankame_Resume.pdf` is a public copy: the phone number is truly redacted (removed from the
+content stream, not covered) and the contact line points at this site. The original stays in `~/Documents`.
+
 ## TODO(aryan)
 
-- [ ] **Resume PDF**: the current PDF contains your phone number. Drop a phone-free version at
-      `public/Aryan_Mankame_Resume.pdf` and set `RESUME_PUBLISHABLE = true` in `content/profile.ts`.
-      (The old PDF is still in this repo's *local* git history — purge it before the first push.)
-- [ ] **Domain**: `profile.siteUrl` is a placeholder (`https://aryanmankame.vercel.app`).
-- [ ] Resume says `github.com/aryan672002` (404); the site uses `github.com/AryanMankame`.
+- [ ] Optional: custom domain (then update `profile.siteUrl` and the resume link).
 - [ ] Optional: sound (off by default) was skipped to keep the payload lean.
