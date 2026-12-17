@@ -50,7 +50,7 @@ export function PacketFlow() {
   const { im, routes, lines, lineMat } = useMemo(() => {
     const routes = lanes().filter((r) => r.total > 1);
     const im = new InstancedMesh(new BoxGeometry(0.7, 0.42, 0.7), new MeshBasicMaterial({ toneMapped: false }), routes.length * PER_LANE);
-    const teal = new Color("#14b8a6").multiplyScalar(2.6), violet = new Color("#8b5cf6").multiplyScalar(2.6);
+    const teal = new Color("#14b8a6").multiplyScalar(1.7), violet = new Color("#8b5cf6").multiplyScalar(1.6);
     const colors = Array.from({ length: im.count }, (_, i) => (i % 3 === 0 ? violet : teal));
     colors.forEach((c, i) => im.setColorAt(i, c));
     im.frustumCulled = false;

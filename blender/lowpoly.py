@@ -43,6 +43,14 @@ PALETTE = {
     "GlowWhite":  ("#e6ebf5", "#e6ebf5", 2.0, 0.6, 0.0),
     "GlowRed":    ("#f43f5e", "#f43f5e", 3.0, 0.6, 0.0),
     "Screen":     ("#03110f", "#14b8a6", 1.0, 0.4, 0.0),
+    # v2 — runtime replaces Facade/FacadeGlass with procedural window textures (UVs are in metres)
+    "Facade":      ("#d6dbe6", None, 0, 0.85, 0.0),
+    "FacadeGlass": ("#9fb0cc", None, 0, 0.30, 0.0),
+    "Roof":        ("#262d4a", None, 0, 0.95, 0.0),
+    "Foliage":     ("#2c6a55", None, 0, 0.90, 0.0),
+    "Bark":        ("#4b3b30", None, 0, 0.95, 0.0),
+    "CarPaint":    ("#d0d6e2", None, 0, 0.35, 0.3),   # tinted per instance in three.js
+    "Rubber":      ("#141925", None, 0, 0.90, 0.0),
 }
 
 def mat(name):
@@ -192,6 +200,69 @@ def tube_path(name, pts, r, n, m, c):
         parts.append(o)
         parts.append(ico(f"{name}_j{i}", r * 1.25, b, m, c, sub=1))
     return join(parts, name)
+
+# ───────────────────────── v2: bevels + facade UVs ─────────────────────────
+def bevel(ob, w, seg=1):
+    """Chamfer every edge (catches light at a distance; kills the 'blurry box' look)."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=w, offset_type="OFFSET", segments=seg,
+                    profile=0.5, affect="EDGES", clamp_overlap=True)
+    for f in bm.faces:
+        f.smooth = False
+    bm.to_mesh(ob.data)
+    bm.free()
+    return ob
+
+def bbox(name, size, loc, m, c, rot=(0, 0, 0), bev=0.0, seg=1):
+    ob = box(name, size, loc, m, c, rot)
+    return bevel(ob, bev, seg) if bev > 0 else ob
+
+def facade_uv(ob, facade="Facade", roof="Roof", trim="Trim"):
+    """Walls -> facade material with UVs in metres (u along the wall, v = height),
+    tops -> roof, chamfers -> trim. Uses world coords so a building's walls line up."""
+    bpy.context.view_layer.update()
+    me = ob.data
+    names = [s.material.name for s in ob.material_slots]
+    for nm in (facade, roof, trim):
+        if nm not in names:
+            me.materials.append(mat(nm))
+            names.append(nm)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    uv = bm.loops.layers.uv.verify()
+    mw = ob.matrix_world
+    rot = mw.to_3x3()
+    for f in bm.faces:
+        n = (rot @ f.normal).normalized()
+        if n.z > 0.85:
+            f.material_index = names.index(roof)
+        elif abs(n.z) < 0.35:
+            f.material_index = names.index(facade)
+        else:
+            f.material_index = names.index(trim)
+        for l in f.loops:
+            p = mw @ l.vert.co
+            if abs(n.z) >= 0.85:
+                l[uv].uv = (p.x, p.y)
+            elif abs(n.x) >= abs(n.y):
+                l[uv].uv = (p.y if n.x > 0 else -p.y, p.z)
+            else:
+                l[uv].uv = (-p.x if n.y > 0 else p.x, p.z)
+    bm.to_mesh(me)
+    bm.free()
+    return ob
+
+def fbox(name, size, loc, c, bev=0.15, facade="Facade", roof="Roof", trim="Trim"):
+    """Beveled building volume with facade UVs (loc = centre)."""
+    ob = bbox(name, size, loc, facade, c, bev=bev)
+    return facade_uv(ob, facade, roof, trim)
+
+def oct_prism(name, w, d, ch, h, loc, m, c):
+    """Chamfered-corner footprint (octagon) extruded to h; loc = base centre."""
+    hw, hd = w / 2, d / 2
+    pts = [(-hw + ch, -hd), (hw - ch, -hd), (hw, -hd + ch), (hw, hd - ch), (hw - ch, hd), (-hw + ch, hd), (-hw, hd - ch), (-hw, -hd + ch)]
+    return prism(name, pts, h, loc, m, c)
 
 # ───────────────────────── utilities ─────────────────────────
 def join(objs, name):

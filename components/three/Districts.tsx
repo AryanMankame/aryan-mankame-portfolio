@@ -30,6 +30,12 @@ function Hero() {
   useLayoutEffect(() => {
     (scene.getObjectByName("Screen") as Mesh).material = term.material;
     term.tick(0, env.reduced);
+    // the portrait monitor is a dark editor glow, not a flat slab
+    scene.traverse((o) => {
+      const m = o as Mesh;
+      if (m.isMesh && m.name !== "Screen" && (m.material as MeshStandardMaterial).name === "Screen")
+        m.material = new MeshBasicMaterial({ color: new Color("#0c2733"), toneMapped: false });
+    });
   }, [scene, term]);
   useFrame((_, dt) => near(0, 1.2) && term.tick(Math.min(dt, 0.1), env.reduced));
   return <primitive object={scene} position={DISTRICTS.hero} />;
@@ -106,13 +112,15 @@ function Query() {
   const bb = useMemo(() => billboardScreen(), []);
   const packets = useMemo(() => {
     const paths = WELLS.map(([x, z]) => [new Vector3(x, 3.2, z), new Vector3(x, 5, z), new Vector3(x * 0.35, 6.6, z * 0.35), new Vector3(0, 7.2, 0)]);
-    const im = new InstancedMesh(new BoxGeometry(0.55, 0.55, 0.55), glowBasic("#14b8a6", 2.6), paths.length * 5);
+    const im = new InstancedMesh(new BoxGeometry(0.55, 0.55, 0.55), glowBasic("#14b8a6", 1.7), paths.length * 5);
     return { im, paths, lens: paths.map(segLens) };
   }, []);
   const r = useMemo(() => {
     const beams = scene.getObjectByName("Beams") as Mesh;
     beams.material = (beams.material as MeshStandardMaterial).clone();
-    return { prism: scene.getObjectByName("Prism")!, beams, beamMat: beams.material as MeshStandardMaterial };
+    const prism = scene.getObjectByName("Prism") as Mesh;
+    prism.material = new MeshStandardMaterial({ color: "#3b1d8a", emissive: new Color("#7c3aed"), emissiveIntensity: 1.15, roughness: 0.18, metalness: 0.2, flatShading: true });
+    return { prism, beams, beamMat: beams.material as MeshStandardMaterial };
   }, [scene]);
   const acc = useRef(1);
 
@@ -127,7 +135,7 @@ function Query() {
     if (!near(2, 2)) return;
     const T = time(s);
     r.prism.rotation.y = T * 0.5;
-    r.beamMat.emissiveIntensity = 2.5 + 1.5 * Math.sin(T * 3);
+    r.beamMat.emissiveIntensity = 1.1 + 0.5 * Math.sin(T * 3);
     acc.current += dt;
     if (acc.current > 0.12) {
       acc.current = 0;
@@ -216,7 +224,7 @@ function Mongo() {
     const bolt = scene.getObjectByName("Bolt") as Mesh;
     bolt.material = (bolt.material as MeshStandardMaterial).clone();
     const N = 16;
-    const im = new InstancedMesh(new BoxGeometry(0.6, 0.6, 0.6), glowBasic("#a78bfa", 2.4), N);
+    const im = new InstancedMesh(new BoxGeometry(0.6, 0.6, 0.6), glowBasic("#8b5cf6", 1.6), N);
     return { boltMat: bolt.material as MeshStandardMaterial, im, phase: Array.from({ length: N }, (_, i) => (i / N) * Math.PI * 2) };
   }, [scene]);
   const ring = useRef<Group>(null);
@@ -224,7 +232,7 @@ function Mongo() {
   useFrame((s, dt) => {
     if (!near(5, 2)) return;
     const T = time(s);
-    r.boltMat.emissiveIntensity = 3 + 3 * Math.pow(Math.max(0, Math.sin(T * 6)), 10);
+    r.boltMat.emissiveIntensity = 1.05 + 1.6 * Math.pow(Math.max(0, Math.sin(T * 6)), 10);
     r.phase.forEach((p, i) => {
       // cached reads: packets speed up sharply as they pass the bolt (front, +Z)
       const boost = Math.exp(-((Math.atan2(Math.sin(p - Math.PI / 2), Math.cos(p - Math.PI / 2))) ** 2) / 0.25);

@@ -4,6 +4,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import { Color, Mesh, MeshBasicMaterial, Vector3 } from "three";
 import { env } from "@/lib/three/env";
+import { fx } from "@/lib/three/fx";
 import { useModel } from "./assets";
 
 /**
@@ -16,7 +17,7 @@ export function Drone() {
   const camera = useThree((s) => s.camera);
   const drone = useMemo(() => {
     const d = kit.getObjectByName("Drone")!.clone(true);
-    d.scale.setScalar(0.95);
+    d.scale.setScalar(0.72);
     // translucent spinning discs instead of glowing white ones (no bloom flare)
     const blur = new MeshBasicMaterial({ color: new Color("#cbd5e1"), transparent: true, opacity: 0.28, depthWrite: false });
     d.traverse((o) => {
@@ -28,15 +29,18 @@ export function Drone() {
   const goal = useRef(new Vector3());
   const tmp = useMemo(() => ({ f: new Vector3(), r: new Vector3(), u: new Vector3() }), []);
   const ready = useRef(false);
+  const lastCut = useRef(0);
 
   useFrame((s, dt) => {
     const T = env.reduced ? 0 : s.clock.elapsedTime;
     camera.getWorldDirection(tmp.f);
     tmp.r.crossVectors(tmp.f, camera.up).normalize();
     tmp.u.crossVectors(tmp.r, tmp.f).normalize();
-    goal.current.copy(camera.position).addScaledVector(tmp.f, 14).addScaledVector(tmp.r, 3.4).addScaledVector(tmp.u, 2.6 + Math.sin(T * 1.6) * 0.2);
+    goal.current.copy(camera.position).addScaledVector(tmp.f, 17).addScaledVector(tmp.r, 4.6).addScaledVector(tmp.u, 3.3 + Math.sin(T * 1.6) * 0.2);
     const k = 1 - Math.exp(-Math.min(dt, 0.1) * 2.2);
-    if (!ready.current || env.reduced) {
+    const cut = fx.cut !== lastCut.current;
+    lastCut.current = fx.cut;
+    if (!ready.current || env.reduced || cut) {
       drone.position.copy(goal.current);
       ready.current = true;
     } else drone.position.lerp(goal.current, k);

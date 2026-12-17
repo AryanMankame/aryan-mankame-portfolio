@@ -8,16 +8,15 @@ S = []
 F = 20.2          # room floor
 DZ = F + 0.75     # desk top
 
-# ── building body + facade window bands (lit lower floors)
-S.append(box("body", (14, 10, 20), (0, 0, 10), "Wall", c))
-for k in range(5):
-    z = 2.6 + k * 3.6
-    S.append(box(f"wf{k}", (12.4, 0.14, 0.9), (0, 5.03, z), "GlowWarm" if k in (1, 3) else "Glass", c))
-    S.append(box(f"wb{k}", (12.4, 0.14, 0.9), (0, -5.03, z), "GlowWarm" if k == 2 else "Glass", c))
-    S.append(box(f"wr{k}", (0.14, 8.4, 0.9), (7.03, 0, z), "GlowWarm" if k in (0, 3) else "Glass", c))
-    S.append(box(f"wl{k}", (0.14, 8.4, 0.9), (-7.03, 0, z), "GlowWarm" if k == 4 else "Glass", c))
+# ── building body: procedural facade (lit offices) + beveled corner piers + floor ledges
+S.append(fbox("body", (14, 10, 20), (0, 0, 10), c, bev=0.18))
 for x in (-7.05, 7.05):
-    S.append(box(f"corner{x}", (0.3, 10.3, 20), (x, 0, 10), "WallLight", c))
+    for y in (-5.05, 5.05):
+        S.append(bbox(f"pier{x}{y}", (0.6, 0.6, 20.2), (x, y, 10.1), "WallLight", c, bev=0.08))
+for z in (7.0, 14.0):
+    S.append(bbox(f"ledge{z}", (14.5, 10.5, 0.3), (0, 0, z), "Trim", c, bev=0.06))
+S.append(bbox("entrance", (4.4, 0.6, 3.2), (0, -5.25, 1.6), "Trim", c, bev=0.06))
+S.append(box("entrance_glow", (3.6, 0.1, 2.4), (0, -5.56, 1.3), "GlowWarm", c))
 
 # ── room shell
 S.append(box("floor", (14, 10, 0.2), (0, 0, F - 0.1), "WallDark", c))
@@ -39,17 +38,27 @@ S.append(cyl("antenna", 0.06, 4, 6, (5.6, 3, F + 5.0), "Metal", c))
 S.append(ico("beacon", 0.22, (5.6, 3, F + 9.05), "GlowRed", c, sub=1))
 
 # ── desk
-S.append(box("desktop", (1.8, 0.8, 0.06), (0, 3.4, DZ), "Wood", c))
+S.append(bbox("desktop", (1.8, 0.8, 0.06), (0, 3.4, DZ), "Wood", c, bev=0.012))
 for sx in (-0.84, 0.84):
     for sy in (3.06, 3.74):
         S.append(box(f"leg{sx}{sy}", (0.05, 0.05, 0.72), (sx, sy, F + 0.36), "Metal", c))
-S.append(box("drawer", (0.42, 0.7, 0.5), (0.6, 3.4, F + 0.45), "WallDark", c))
+S.append(bbox("drawer", (0.42, 0.7, 0.5), (0.6, 3.4, F + 0.45), "WallDark", c, bev=0.01))
 
 # ── monitor (Screen is separate: the web app paints a live terminal on it)
 S.append(box("mon_base", (0.28, 0.2, 0.02), (0, 3.62, DZ + 0.04), "WallDark", c))
 S.append(box("mon_neck", (0.05, 0.04, 0.3), (0, 3.66, DZ + 0.18), "WallDark", c))
-S.append(box("mon_bezel", (0.96, 0.04, 0.57), (0, 3.63, DZ + 0.47), "WallDark", c))
+S.append(bbox("mon_bezel", (0.96, 0.04, 0.57), (0, 3.63, DZ + 0.47), "WallDark", c, bev=0.008))
 screen = plane_uv("Screen", 0.9, 0.506, (0, 3.6085, DZ + 0.47), "Screen", c)
+
+# second (portrait) monitor + ceiling light strips + floor lamp
+S.append(bbox("mon2_bezel", (0.36, 0.04, 0.6), (-0.72, 3.66, DZ + 0.5), "WallDark", c, rot=(0, 0, 0.35), bev=0.006))
+S.append(box("mon2_glow", (0.32, 0.01, 0.55), (-0.715, 3.635, DZ + 0.5), "Screen", c, rot=(0, 0, 0.35)))
+S.append(box("mon2_neck", (0.04, 0.04, 0.22), (-0.72, 3.68, DZ + 0.13), "WallDark", c))
+for x in (-4.5, 4.5):
+    S.append(box(f"ceil_led{x}", (0.12, 7.5, 0.04), (x, 0, F + 4.56), "GlowWhite", c))
+S.append(cyl("flamp_pole", 0.025, 1.7, 6, (-3.2, 3.9, F), "Metal", c))
+S.append(cyl("flamp_shade", 0.22, 0.3, 10, (-3.2, 3.9, F + 1.65), "Fabric", c, r2=0.16))
+S.append(ico("flamp_glow", 0.1, (-3.2, 3.9, F + 1.72), "GlowWarm", c))
 
 # ── desk props
 S.append(box("kb", (0.46, 0.15, 0.02), (-0.05, 3.2, DZ + 0.04), "WallDark", c))
@@ -79,7 +88,7 @@ chair.rotation_euler = (0, 0, 0.7)
 S.append(chair)
 
 # ── small server rack in the corner (backend engineer's home lab)
-S.append(box("rack", (0.7, 0.9, 1.9), (-5.9, 3.7, F + 0.95), "WallDark", c))
+S.append(bbox("rack", (0.7, 0.9, 1.9), (-5.9, 3.7, F + 0.95), "WallDark", c, bev=0.02))
 for row in range(7):
     for col in range(3):
         m = "GlowTeal" if (row + col) % 3 else "GlowViolet"

@@ -2,6 +2,7 @@
 
 import { Component, type ComponentType, type ReactNode, useEffect, useState } from "react";
 import { startScrollMapper } from "@/lib/three/scroll";
+import { CinemaOverlay } from "./CinemaOverlay";
 
 type SceneProps = { reduced: boolean; onReady: () => void };
 
@@ -89,6 +90,7 @@ export function SceneGate() {
           </WebGLBoundary>
         )}
       </div>
+      {ready && <CinemaOverlay reduced={reduced} />}
     </div>
   );
 }

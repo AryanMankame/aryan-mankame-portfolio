@@ -1,13 +1,27 @@
 "use client";
 
+import { useFrame } from "@react-three/fiber";
 import { Bloom, EffectComposer, ToneMapping } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
+import { useMemo } from "react";
+import { fx } from "@/lib/three/fx";
+import { CinemaEffect } from "./CinemaEffect";
 
-/** The single post-processing pass (bloom). Lazy-loaded so low-quality devices never download it. */
+/**
+ * Post stack (lazy-loaded, high-quality devices only):
+ *   cinema lens (zoom blur + CA at cuts, vignette) → bloom (tight, restrained) → ACES tone mapping
+ */
 export default function Effects() {
+  const cinema = useMemo(() => new CinemaEffect(), []);
+  useFrame(() => {
+    cinema.uniforms.get("uBlur")!.value = fx.blur * 0.85;
+    cinema.uniforms.get("uCA")!.value = fx.blur * 0.9;
+    cinema.uniforms.get("uVig")!.value = 0.28 + fx.bars * 0.25;
+  });
   return (
     <EffectComposer multisampling={4}>
-      <Bloom mipmapBlur luminanceThreshold={1.0} luminanceSmoothing={0.2} intensity={0.75} radius={0.72} />
+      <primitive object={cinema} dispose={null} />
+      <Bloom mipmapBlur luminanceThreshold={1.12} luminanceSmoothing={0.15} intensity={0.62} radius={0.55} />
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
     </EffectComposer>
   );

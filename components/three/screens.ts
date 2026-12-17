@@ -17,15 +17,17 @@ function fonts() {
 
 export type Screen = { tex: CanvasTexture; material: MeshBasicMaterial; draw: (...a: never[]) => void };
 
+/** Screens render at 2× their logical size (crisp text up close); drawing code stays in logical px. */
 function canvas(w: number, h: number, glow = 1.25) {
   const c = document.createElement("canvas");
-  c.width = w;
-  c.height = h;
+  c.width = w * 2;
+  c.height = h * 2;
   const ctx = c.getContext("2d")!;
+  ctx.scale(2, 2);
   const tex = new CanvasTexture(c);
   tex.colorSpace = SRGBColorSpace;
   tex.flipY = false;
-  tex.anisotropy = 4;
+  tex.anisotropy = 16;
   const material = new MeshBasicMaterial({ map: tex, toneMapped: false, color: new Color(glow, glow, glow) });
   return { c, ctx, tex, material };
 }

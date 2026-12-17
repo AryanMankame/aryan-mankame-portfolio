@@ -45,13 +45,25 @@ scripts/optimize-assets.sh
    A React error boundary also falls back to `/simple` if WebGL dies at runtime.
 4. The canvas fades in only after every GLB has loaded (one Suspense boundary).
 
+### Scroll → film (the cinematic edit)
+
+Every chapter transition is cut like a film sequence (`components/three/cinema.ts`, a pure function of
+scroll): the camera **exits** the current district with an accelerating move (push through the window,
+whip pan, crane up, push into the prism…), **hard-cuts** at the midpoint behind a flash + radial zoom blur
++ chromatic aberration (custom postprocessing `CinemaEffect`), then **enters** the next district from a
+hero angle — low-angle tower shot, overhead crane drop, low tracking shot along the conveyor, vertigo drop
+onto the Dijkstra grid, orbiting dolly, rising skyline pull-back — and settles ("slam then settle", with an
+FOV punch and a touch of roll). 2.39:1 letterbox bars close in during each edit and a Marvel-style title
+card ("THE QUERY ENGINE") slams in at the cut. The page opens with a dolly-out from a close-up of the
+terminal. The rig snaps on cuts (no smear), and followers (drone) snap with it. Holds are perfectly
+still and sharp; all lens effects are exactly zero there. Reduced motion: plain cuts, no flash/blur.
+
 ### Scroll → camera
 
 I chose a ~40-line custom mapper over GSAP ScrollTrigger or drei `ScrollControls`. Each chapter is a
 normal `<section data-chapter>`; the mapper measures section centres and produces a continuous
 coordinate `t` (`t = i` when chapter *i* is centred). The camera rig reads `t` every frame (no React
-re-renders) and flies a centripetal Catmull-Rom path through the chapter stops, holding still for 20 %
-either side of each stop. Native scrolling, anchors, keyboard and screen readers all keep working, and
+re-renders) and plays the edit above, holding still for 20 % either side of each stop. Native scrolling, anchors, keyboard and screen readers all keep working, and
 the page ships no animation library.
 
 Two guarantees are computed, not hand-tuned:
@@ -90,18 +102,32 @@ which would move the pivots of the animated parts (gauge needle, keys, rotors).
 
 | File | Contents | Triangles | Size | Budget |
 |---|---|---:|---:|---|
-| `hero.glb` | workstation room, desk, monitor (`Screen`), chair, rack, building | 1,526 | 18.7 KB | 8k |
-| `bank.glb` | tower, server hall, `Service_0..4` + `Service_Merged`, `Key_0..2`, `Counter_Screen` | 2,106 | 17.0 KB | 15k |
-| `query.glb` | 3 wells, pipes, `Prism`, `Beams`, `Billboard_Screen`, `Sign_0..2` | 1,112 | 12.7 KB | 6k |
-| `factory.glb` | sawtooth hall, conveyor, scanner arch (`ScanBar`), bins, gauge (`Needle`) | 862 | 15.0 KB | 12k |
-| `mongo.glb` | DB stack, `Bolt`, `Ring` | 832 | 8.2 KB | 3k |
-| `labrow.glb` | EHM-Cervix lab + microscope, FitTrackMe gym + `Scoreboard_Screen` | 656 | 12.5 KB | 8k |
-| `kit.glb` | 6 building variants (+ 2 window sets each), `Van`, `Drone` | 2,488 | 37.8 KB | 16.5k |
-| **Total** | | **9,582** | **122 KB** | ≤ 3 MB, ≤ 800 KB each |
+| `hero.glb` | workstation room (2 monitors, lamp, rack, plant), beveled tower with facade | 1,910 | 24.7 KB | 8k |
+| `bank.glb` | curtain-wall tower + mullion/corner fins + LED crown, louvred server hall, `Service_0..4`, `Service_Merged`, `Key_0..2`, `Counter_Screen` | 3,114 | 22.4 KB | 15k |
+| `query.glb` | 3 bolted wells, flanged pipes, `Prism`, `Beams`, `Billboard_Screen`, `Sign_0..2` | 3,868 | 20.9 KB | 6k |
+| `factory.glb` | corrugated sawtooth hall, roller conveyor, scanner arch + emitters, bins, gauge `Needle` | 1,818 | 17.2 KB | 12k |
+| `mongo.glb` | beveled DB stack, cable ducts, vents, `Bolt`, `Ring` | 2,652 | 15.7 KB | 3k ⚠︎ |
+| `labrow.glb` | EHM-Cervix lab (ribbed dome, microscope) + FitTrackMe glass gym + `Scoreboard_Screen` | 1,888 | 18.6 KB | 8k |
+| `kit.glb` | 8 building types, street light, tree, car, van, `Drone` | 3,428 | 62.6 KB | 16.5k |
+| **Total** | | **18,678** | **182 KB** | ≤ 3 MB, ≤ 800 KB each |
+
+(⚠︎ Mongo-Bolt is over its own 3k line but the total is far under; the extra goes into 32-segment rings so
+the cylinder reads round in close-up.)
+
+**Facades are procedural.** Blender exports wall faces with UVs in metres; at load the site paints two
+2048² canvas facades (punched-window office, curtain-wall glass) — frames, mullions, sky reflections,
+lit rooms with ceiling strips and desk/people silhouettes, cool monitor-lit rooms, blinds — as albedo +
+emissive + roughness maps (glass glossy, walls matte, so environment reflections land only on glass).
+Instanced buildings read a per-instance UV offset in the shader, so every building lights differently.
+Zero texture downloads.
+
+**Cache busting.** Models are served `immutable`; `scripts/optimize-assets.sh` writes
+`components/three/asset-manifest.ts` with content hashes (`kit.glb?v=…`) so updates always reach users.
 
 Whole 3D payload (three.js + R3F + scene code + bloom + Draco decoder + models): **≈ 364 KB brotli**.
-Rendered per frame (all passes incl. bloom, measured with `?debug`): **50k–72k triangles,
-87–145 draw calls** (budget 150k). ~250 filler buildings are GPU-instanced from the kit.
+Rendered per frame (all passes incl. bloom, measured with `?debug`): **≈108k–114k triangles,
+≈80–145 draw calls** (budget 150k): ~215 instanced buildings, ~160 street lights with additive light
+pools, ~110 trees, 46 cars with head/tail lights, lane markings, sidewalks, parks.
 
 Adaptive quality: drei `PerformanceMonitor` raises DPR to 2 on strong GPUs and drops DPR (and the
 lazily-loaded bloom chunk) on weak ones; small screens / < 4 cores start without bloom.

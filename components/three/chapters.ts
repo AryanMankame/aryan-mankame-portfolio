@@ -1,47 +1,78 @@
 /**
- * Camera stops, one per scroll chapter. World units are metres, +Y up.
- * `via` adds intermediate waypoints on the way to the NEXT chapter
- * (e.g. flying out of the workstation window instead of through the monitor).
+ * Camera shots, one per scroll chapter. World units are metres, +Y up.
+ * Each transition is edited like film: the camera EXITS chapter i (accelerating whip / push /
+ * crane), hard-CUTS at the midpoint (masked by a flash), then ENTERS chapter i+1 from a hero
+ * angle and settles ("slam then settle"). See components/three/cinema.ts.
  */
 export type V3 = [number, number, number];
-export type Waypoint = { cam: V3; target: V3 };
-/** `portraitPull`: how much the camera may back away from its target on narrow screens (0 = never; default 1). */
-export type Chapter = { id: string; label: string; cam: V3; target: V3; via?: Waypoint[]; portraitPull?: number };
+export type Pose = { cam: V3; target: V3; roll?: number };
+export type Chapter = {
+  id: string;
+  label: string;
+  /** Title card shown at the cut into this chapter. */
+  kicker: string;
+  title: string;
+  cam: V3;
+  target: V3;
+  entry?: Pose;
+  exit?: Pose;
+  /** How much the camera may back away from its target on narrow screens (0 = never; default 1). */
+  portraitPull?: number;
+};
 
 export const CHAPTERS: Chapter[] = [
   {
-    id: "hero",
-    label: "Workstation",
-    cam: [0, 21.75, 114.1],
-    target: [0, 20.95, 100],
-    via: [{ cam: [0, 22.8, 104], target: [-25, 18, 70] }],
-    portraitPull: 0, // inside the room: backing away would pass through the back wall
+    id: "hero", label: "Workstation", kicker: "00", title: "SYSTEMS CITY",
+    cam: [0, 21.75, 114.1], target: [0, 20.95, 100],
+    exit: { cam: [0, 22.6, 99], target: [0, 19, 55] },                      // push out through the window
+    portraitPull: 0,
   },
-  { id: "bank", label: "Bank Tower", cam: [-4, 50, 86], target: [-68, 31, 6] },
-  { id: "query", label: "Query Engine", cam: [2, 26, -6], target: [-28, 5, -46] },
-  { id: "jobhunter", label: "JobHunter Factory", cam: [66, 25, -2], target: [32, 3, -40] },
-  { id: "logistics", label: "Logistics District", cam: [76, 66, 86], target: [76, 0, 28] },
-  { id: "mongobolt", label: "Mongo-Bolt Station", cam: [148, 15, 3], target: [125, 5, -25] },
-  { id: "labrow", label: "Lab Row", cam: [104, 38, 142], target: [121.5, 4, 86] },
-  { id: "skyline", label: "Skyline", cam: [10, 165, 235], target: [28, 0, 12], portraitPull: 0.4 },
+  {
+    id: "bank", label: "Bank Tower", kicker: "01 — DEUTSCHE BANK", title: "THE BANK TOWER",
+    cam: [-4, 50, 86], target: [-68, 31, 6],
+    entry: { cam: [-38, 4, 40], target: [-68, 44, 6], roll: 0.06 },          // low-angle hero shot, crane up
+    exit: { cam: [-2, 53, 79], target: [24, 28, 8], roll: -0.12 },            // whip pan right
+  },
+  {
+    id: "query", label: "Query Engine", kicker: "02 — DQL", title: "THE QUERY ENGINE",
+    cam: [2, 26, -6], target: [-28, 5, -46],
+    entry: { cam: [-27, 72, -32], target: [-28, 0, -47] },                   // overhead crane drop
+    exit: { cam: [-23, 11, -38], target: [-30, 9.6, -46] },                  // push into the prism
+  },
+  {
+    id: "jobhunter", label: "JobHunter Factory", kicker: "03 — JOBHUNTER", title: "THE FACTORY",
+    cam: [66, 25, -2], target: [32, 3, -40],
+    entry: { cam: [8, 3.5, -27], target: [32, 2, -37], roll: -0.04 },        // low tracking shot along the belt
+    exit: { cam: [62, 74, 12], target: [44, 0, -30] },                       // crane up fast
+  },
+  {
+    id: "logistics", label: "Logistics District", kicker: "04 — INTERACTIVE", title: "LOGISTICS DISTRICT",
+    cam: [76, 66, 86], target: [76, 0, 28],
+    entry: { cam: [76, 185, 50], target: [76, 0, 31] },                      // vertigo drop from above
+    exit: { cam: [82, 62, 78], target: [132, 20, -8], roll: 0.1 },           // whip toward the station
+  },
+  {
+    id: "mongobolt", label: "Mongo-Bolt Station", kicker: "05 — OPEN SOURCE", title: "MONGO-BOLT",
+    cam: [148, 15, 3], target: [125, 5, -25],
+    entry: { cam: [100, 12, -2], target: [125, 6, -25] },                    // orbiting dolly
+    exit: { cam: [134, 9, -11], target: [125, 6, -25] },                     // push in
+  },
+  {
+    id: "labrow", label: "Lab Row", kicker: "06 — RESEARCH & PRODUCT", title: "LAB ROW",
+    cam: [104, 38, 142], target: [121.5, 4, 86],
+    entry: { cam: [150, 14, 122], target: [121.5, 6, 86], roll: 0.04 },      // lateral dolly
+    exit: { cam: [92, 92, 196], target: [118, 0, 80] },                      // pull back fast
+  },
+  {
+    id: "skyline", label: "Skyline", kicker: "07 — THE WHOLE CITY", title: "SKYLINE",
+    cam: [10, 165, 235], target: [28, 0, 12],
+    entry: { cam: [24, 46, 150], target: [30, 10, 24] },                     // epic rising pull-back
+    portraitPull: 0.4,
+  },
 ];
 
-/** Flattened path + the path index at which each chapter sits. */
-export function buildPath() {
-  const cams: V3[] = [];
-  const targets: V3[] = [];
-  const chapterIndex: number[] = [];
-  CHAPTERS.forEach((c) => {
-    chapterIndex.push(cams.length);
-    cams.push(c.cam);
-    targets.push(c.target);
-    c.via?.forEach((w) => {
-      cams.push(w.cam);
-      targets.push(w.target);
-    });
-  });
-  return { cams, targets, chapterIndex };
-}
+/** Close-up on the monitor; the page opens with a dolly-out from here to the hero shot. */
+export const INTRO: Pose = { cam: [0, 21.43, 111.1], target: [0, 21.41, 109.3] };
 
 /** District anchor positions, shared by greybox + (later) GLB placement. */
 export const DISTRICTS = {

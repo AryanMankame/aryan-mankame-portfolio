@@ -89,7 +89,7 @@ export function Chapters() {
       {/* 00 — HERO: everything a recruiter needs, no interaction required */}
       <section id="hero" data-chapter={0} aria-labelledby="hero-name" className="relative flex min-h-[100svh] items-end pb-[12vh] pt-28 md:items-center md:pb-0">
         <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 hidden w-[62%] bg-gradient-to-r from-[#0b1120]/95 via-[#0b1120]/70 to-transparent md:block" />
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[72%] bg-gradient-to-t from-[#0b1120] via-[#0b1120]/85 to-transparent md:hidden" />
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[86%] bg-gradient-to-t from-[#0b1120] via-[#0b1120]/90 to-transparent md:hidden" />
         <div className={`${shell} relative`}>
           <div className="pointer-events-auto max-w-[640px]">
             <p className="fade-in flex items-start gap-3 text-sm text-muted">
